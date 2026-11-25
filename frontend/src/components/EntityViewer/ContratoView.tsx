@@ -21,8 +21,8 @@ import { useOrdensServico } from "../../store/ordensServico";
 import { formatCurrency, formatDateOnly } from "../../utils/format-currency";
 import { contratoStatusDisplay, empenhoStatusDisplay, getDeadlineHint } from "../../utils/status-display";
 import { PLACEHOLDER_A_PREENCHER } from "../../../types/contrato";
-import { ordemServicoStatusDisplay } from "../../pages/OrdemServico/ordem-servico-display";
-import { getOrdemServicoBalance } from "../../pages/OrdemServico/ordem-servico-balance";
+import { ordemServicoStatusDisplay } from "../../screens/OrdemServico/ordem-servico-display";
+import { getOrdemServicoBalance } from "../../screens/OrdemServico/ordem-servico-balance";
 import {
   CodeTag,
   Button,

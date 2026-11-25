@@ -7,8 +7,8 @@ import { useUser } from "../../store/user";
 import { useTramitacao } from "../../store/tramitacao";
 import { isEmpresaPath } from "../Sidebar/empresa-items";
 import { CIENCIA_PENDENTE_EVENT } from "../../services/api";
-import PendenciasCiencia from "../../pages/Pendencias/page";
-import { describePrazoCiencia } from "../../pages/OrdemServico/ordem-servico-ciencia";
+import PendenciasCiencia from "../../screens/Pendencias/page";
+import { describePrazoCiencia } from "../../screens/OrdemServico/ordem-servico-ciencia";
 import { EntityViewer } from "../EntityViewer/EntityViewer";
 
 const EMPRESA_HOME = "/mapa-obras";

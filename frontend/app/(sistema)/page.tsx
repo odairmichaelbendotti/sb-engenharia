@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import PageAccess from "../../src/components/Auth/PageAccess";
 
-const Screen = dynamic(() => import("../../src/pages/Dashboard/page"), { ssr: false });
+const Screen = dynamic(() => import("../../src/screens/Dashboard/page"), { ssr: false });
 
 export default function Page() {
   return <PageAccess><Screen /></PageAccess>;

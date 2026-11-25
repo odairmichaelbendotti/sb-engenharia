@@ -5,8 +5,8 @@ import { useOrdensServico } from "../../store/ordensServico";
 import { useInvoice } from "../../store/invoices";
 import { formatCurrency, formatDateOnly } from "../../utils/format-currency";
 import { HINT_TEXT, empenhoStatusDisplay, getDeadlineHint, invoiceStatusDisplay, invoiceLabel } from "../../utils/status-display";
-import { EMPENHO_CATEGORY_LABEL } from "../../pages/Empenho/empenho-display";
-import { ordemServicoStatusDisplay } from "../../pages/OrdemServico/ordem-servico-display";
+import { EMPENHO_CATEGORY_LABEL } from "../../screens/Empenho/empenho-display";
+import { ordemServicoStatusDisplay } from "../../screens/OrdemServico/ordem-servico-display";
 import {
   CodeTag,
   DetailGrid,

@@ -11,8 +11,8 @@ import { InvoiceView } from "./InvoiceView";
 import { EmpenhoView } from "./EmpenhoView";
 import { ContratoView } from "./ContratoView";
 import { EmpresaView } from "./EmpresaView";
-import { OrdemServicoView } from "../../pages/OrdemServico/OrdemServicoView";
-import { ObraView } from "../../pages/Obra/ObraView";
+import { OrdemServicoView } from "../../screens/OrdemServico/OrdemServicoView";
+import { ObraView } from "../../screens/Obra/ObraView";
 import type { ViewProps } from "./ViewFrame";
 
 // Nome curto do registro anterior, para o "Voltar para ..."

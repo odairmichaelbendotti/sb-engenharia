@@ -18,6 +18,11 @@ no cliente. As primitivas de navegação usam `next/link` e `next/navigation`; o
 de alterações não salvas cobre links, navegação programática, voltar e fechar a aba.
 A vitrine `/design-system` continua disponível apenas no desenvolvimento.
 
+Os componentes das telas ficam em `frontend/src/screens`. O nome `src/pages`
+é reservado ao Pages Router e conflita com o App Router em `frontend/app` em
+um checkout limpo. A validação de publicação deve usar os arquivos do Git,
+sem depender de pastas vazias que só existem na máquina de desenvolvimento.
+
 O transporte HTTP utiliza `Request`/`Response` nativos na fronteira do Next e
 contratos internos para reaproveitar os controllers. Ele aguarda os guards e os
 controllers assíncronos, limita o JSON recebido, rejeita origens incompatíveis nas

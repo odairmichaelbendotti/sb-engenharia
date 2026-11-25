@@ -5,7 +5,7 @@ import { useEmpenhos } from "../../store/empenhos";
 import { useContratos } from "../../store/contratos";
 import { usePermission } from "../../hooks/usePermission";
 import { formatCurrency, formatDate, formatDateOnly } from "../../utils/format-currency";
-import { medicaoTitulo } from "../../pages/OrdemServico/medicao-display";
+import { medicaoTitulo } from "../../screens/OrdemServico/medicao-display";
 import { maskCnpj } from "../../utils/masks";
 import { getDeadlineHint, invoiceStatusDisplay, invoiceLabel } from "../../utils/status-display";
 import {
@@ -31,7 +31,7 @@ import { EmptyNote, ViewFrame, type ViewProps } from "./ViewFrame";
 import { useViewerNav } from "./useViewerNav";
 import { useEnsureData } from "./useEnsureData";
 import type { Invoice } from "../../../types/invoice";
-import { MarkPaidDialog } from "../../pages/Invoice/MarkPaidDialog";
+import { MarkPaidDialog } from "../../screens/Invoice/MarkPaidDialog";
 
 const isOpenStatus = (status: string) => ["PENDENTE", "VENCIDO"].includes(status.toUpperCase());
 

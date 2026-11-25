@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import PageAccess from "../../../src/components/Auth/PageAccess";
 
-const Screen = dynamic(() => import("../../../src/pages/Invoice/page"), { ssr: false });
+const Screen = dynamic(() => import("../../../src/screens/Invoice/page"), { ssr: false });
 
 export default function Page() {
   return <PageAccess permission={"canViewAdministrativo"}><Screen /></PageAccess>;

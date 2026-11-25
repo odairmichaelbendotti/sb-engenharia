@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "../utils/format-currency";
 import { cx } from "../utils/cx";
-import { getBalance } from "../pages/OrdemServico/ordem-servico-balance";
+import { getBalance } from "../screens/OrdemServico/ordem-servico-balance";
 
 interface BalanceCellProps {
   // Valor total (contrato, empenho, OS, obra) e quanto já foi liquidado em notas fiscais
