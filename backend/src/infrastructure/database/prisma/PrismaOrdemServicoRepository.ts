@@ -308,6 +308,11 @@ export class PrismaOrdemServicoRepository implements IOrdemServicoRepository {
   async create(data: OrdemServicoPersistData): Promise<OrdemServicoListItem> {
     try {
       const newOrdemServico = await prisma.$transaction(async (tx) => {
+        // Serializa a reserva da sequência entre processos/instâncias serverless.
+        // O próximo número exibido no formulário continua sendo apenas uma consulta.
+        if (data.numeracao) {
+          await tx.$queryRaw`SELECT "id" FROM "Tenant" WHERE "id" = ${data.tenant_id} FOR UPDATE`;
+        }
         const numeracao = data.numeracao ? await gerarNumero(tx, data.tenant_id, data.numeracao) : null;
         const created = await tx.ordemServico.create({
           data: {

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaTenantRepository } from "../../infrastructure/database/prisma/PrismaTenantRepository.js";
 import { PrismaContratoRepository } from "../../infrastructure/database/prisma/PrismaContratoRepository.js";
 import { PrismaEmpenhoRepository } from "../../infrastructure/database/prisma/PrismaEmpenhoRepository.js";
@@ -16,7 +16,7 @@ import { RequiredRoles } from "../middleware/RequiredRoles.js";
 import { TokenGenerator } from "../../infrastructure/cryptography/TokenGenerator.js";
 import { PrismaUserRepository } from "../../infrastructure/database/prisma/PrismaUserRepository.js";
 
-export const TenantRoutes = Router();
+export const TenantRoutes = new EndpointRegistry();
 
 const repository = new PrismaTenantRepository();
 const createTenantUseCase = new CreateTenantUseCase(repository);

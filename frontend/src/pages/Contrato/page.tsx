@@ -10,7 +10,7 @@ import { SummaryStrip, type SummaryCell } from "../../components/SummaryStrip";
 import { matchesScope, resolveScope, scopeChips, type ScopeRef } from "../../components/filters/scope-options";
 import { FilterSummary } from "../../components/filters/FilterSummary";
 import { FileSignature } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { useEntityViewer } from "../../store/entityViewer";
 import { useEntityEditor } from "../../hooks/useEntityEditor";
 

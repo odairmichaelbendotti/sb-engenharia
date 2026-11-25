@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Eye, FileDown, Hotel, ListChecks, Loader2, Ruler, type LucideIcon } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { toast } from "sonner";
 import type { PainelMedicaoItem } from "../../../types/medicao";
 import { useMedicoes } from "../../store/medicoes";

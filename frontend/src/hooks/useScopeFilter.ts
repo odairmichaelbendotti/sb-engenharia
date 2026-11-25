@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams } from "../navigation";
 import { create } from "zustand";
 
 // Recorte compartilhado entre NF, OS e Obras: empresa, contrato e empenho

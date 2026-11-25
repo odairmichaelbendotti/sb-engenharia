@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link } from "../../navigation";
 import { Clock, FileSignature, Layers2, ClipboardList, HardHat, Receipt } from "lucide-react";
 import { formatDateTime } from "../../utils/format-currency";
 import type { ActivityItem } from "./useDashboardData";

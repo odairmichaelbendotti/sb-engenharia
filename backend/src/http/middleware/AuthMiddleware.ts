@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from "express";
+import { type HttpRequest as Request, type HttpResponse as Response, type NextFunction } from "../transport.js";
 import type { ITokenValidator } from "../../domain/cryptography/TokenValidator.js";
 import type { AuthenticatedUser } from "../../@types/AuthenticatedUser.js";
 import type { IUserRepository } from "../../domain/repositories/IUserRepository.js";
@@ -44,6 +44,9 @@ export class AuthMiddleware {
     };
 
     req.user = user;
+    if (!user.approved && req.path !== "/me") {
+      return res.status(403).json({ message: "Account awaiting approval" });
+    }
     next();
   };
 }

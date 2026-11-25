@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Menu, X, LogOut, Building2 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { adminItems } from "./adm-items";
 import { empresaItems } from "./empresa-items";
 import { engItems } from "./eng-items";

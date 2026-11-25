@@ -1,7 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams } from "../../navigation";
 import { Layers, ChevronDown, Check } from "lucide-react";
 import { useObras } from "../../store/obras";
 import { useTenants } from "../../store/tenants";

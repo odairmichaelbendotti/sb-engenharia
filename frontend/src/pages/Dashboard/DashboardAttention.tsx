@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "../../navigation";
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react";
 import type { AttentionGroup, AttentionItem } from "./useDashboardData";
 import { useEntityViewer } from "../../store/entityViewer";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { Loader2 } from "lucide-react";
 import { useUser } from "../../store/user";
 import PendingApproval from "../../pages/auth/PendingApproval/page";

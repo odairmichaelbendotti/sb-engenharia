@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams } from "../../navigation";
 import { ArrowRightLeft, History, Link2, Loader2, Pencil, Plus, ShieldCheck, Users, Ban } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader";
 import { ActionMenu, Badge, Button, Field, Input, Select, Table, TableBody, TableHead, Td, Th, Tr } from "../../components/ui";

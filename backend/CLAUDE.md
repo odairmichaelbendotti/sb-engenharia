@@ -1,18 +1,29 @@
 # Backend — SB Engenharia
 
-API REST para gestão de engenharia de uma organização militar (obras, empenhos orçamentários, notas fiscais/invoices, empresas contratadas), com suporte multi-tenant. Node.js + Express + TypeScript + Prisma 7 + PostgreSQL (Supabase).
+> Arquitetura atual na branch `task/migrate-nextjs-fullstack`: páginas e API usam
+> o App Router do Next.js. Express, React Router, Vite, `server.ts` e PM2 foram
+> retirados. `src/http/transport.ts` define os contratos internos dos controllers;
+> os endpoints são expostos em `frontend/app/api`. Instalação e comandos ficam na
+> raiz. O guia atual é `../docs/migracao-nextjs.md`. As notas históricas abaixo
+> preservam decisões de negócio; referências a Express/VPS/deploy antigo não se
+> aplicam à execução atual.
+
+Pacote interno de domínio, aplicação e infraestrutura para a API Next.js de gestão
+de engenharia, com suporte multi-tenant. Não inicia servidor independente.
 
 ## Stack
 
 - **Runtime**: Node.js, ESM puro (`"type": "module"` no `package.json` — todo import usa extensão `.js`, mesmo em arquivos `.ts`)
-- **Framework HTTP**: Express 5
+- **Framework HTTP**: Route Handlers do Next.js; controllers usam contratos próprios de transporte
 - **Linguagem**: TypeScript, `strict: true`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` — typecheck rigoroso
 - **ORM**: Prisma 7 (`provider = "prisma-client"`, não o legado `prisma-client-js`), com driver adapter `@prisma/adapter-pg`
 - **Banco**: PostgreSQL, hospedado no Supabase
 - **Auth**: JWT (`jsonwebtoken`) em cookie httpOnly + `bcrypt` para hash de senha
-- **Dev**: `tsx --watch` (sem nodemon)
+- **Dev**: `npm run dev` na raiz (Next.js com geração de cliente e fontes)
 
-Não há: testes, ESLint/Prettier configurados, CI/CD, container de injeção de dependência, logger dedicado, rate limiting, helmet.
+Há testes de domínio, transporte, integração PostgreSQL, build Next e navegador
+Linux serverless. CI em `.github/workflows/ci.yml`. Não há container de injeção de
+dependência nem logger dedicado.
 
 ## Scripts
 

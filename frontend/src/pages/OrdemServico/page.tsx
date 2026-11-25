@@ -1,6 +1,6 @@
 import { isEmitida, isPlanejada } from "./os-planejada";
 import { useState, useMemo, useEffect } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams } from "../../navigation";
 import { useOrdensServico } from "../../store/ordensServico";
 import type { OrdemServico } from "../../../types/ordem-servico";
 import {

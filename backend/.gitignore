@@ -3,6 +3,7 @@ node_modules
 .env
 
 /src/generated/prisma
+/src/generated/pdf-fonts.ts
 
 # Chrome baixado pelo puppeteer para o PDF da OS (ver .puppeteerrc.cjs)
 /.cache

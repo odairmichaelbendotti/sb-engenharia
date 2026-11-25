@@ -13,12 +13,12 @@ export async function verifyRuntime(baseUrl, expectedRevision) {
     throw new Error(`A saúde da API/banco falhou (HTTP ${health.status}).`);
   }
   if (info.revision !== expectedRevision) {
-    throw new Error(`A API está executando ${info.revision ?? "um build sem identificação"}; esperado ${expectedRevision}. Confira a pasta/script do PM2 e reinicie o backend compilado.`);
+    throw new Error(`A API está executando ${info.revision ?? "um build sem identificação"}; esperado ${expectedRevision}. Confira o deployment e o alias da aplicação Next.js.`);
   }
   // Uma requisição sem cookie deve chegar ao middleware de autenticação desta
   // rota. Um health check verde sozinho não comprova que a rota foi publicada.
   if (fiscalizacao.status !== 401 || !fiscal || typeof fiscal.message !== "string") {
-    throw new Error(`A rota /api/fiscalizacao não respondeu pela API esperada (HTTP ${fiscalizacao.status}${fiscal ? ", JSON" : ", resposta não JSON"}). Confira o processo e o encaminhamento do Nginx.`);
+    throw new Error(`A rota /api/fiscalizacao não respondeu pela API esperada (HTTP ${fiscalizacao.status}${fiscal ? ", JSON" : ", resposta não JSON"}). Confira o deployment Next.js e suas rotas.`);
   }
   return { revision: info.revision, builtAt: info.builtAt };
 }

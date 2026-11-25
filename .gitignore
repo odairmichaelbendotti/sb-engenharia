@@ -3,3 +3,9 @@
 
 # Backups locais: dados de produção nunca entram no repositório.
 /.local-backups/
+
+# Workspace npm e configuração local
+/node_modules/
+/.env
+/.env.*
+!/.env.example

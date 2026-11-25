@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaOrdemServicoTramitacaoRepository } from "../../infrastructure/database/prisma/PrismaOrdemServicoTramitacaoRepository.js";
 import { PrismaOrdemServicoRepository } from "../../infrastructure/database/prisma/PrismaOrdemServicoRepository.js";
 import { PrismaNotificacaoRepository } from "../../infrastructure/database/prisma/PrismaNotificacaoRepository.js";
@@ -18,7 +18,7 @@ import { PrismaUserRepository } from "../../infrastructure/database/prisma/Prism
 
 // Rotas da ciência e da contestação da OS. Ficam fora da trava de ciência (RequireCienciaEmDia):
 // é por elas que a empresa travada vê as pendências, abre a OS e dá ciência
-export const OrdemServicoTramitacaoRoutes = Router();
+export const OrdemServicoTramitacaoRoutes = new EndpointRegistry();
 
 const repository = new PrismaOrdemServicoTramitacaoRepository();
 const ordemServicoRepository = new PrismaOrdemServicoRepository();

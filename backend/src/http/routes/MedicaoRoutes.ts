@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaMedicaoRepository } from "../../infrastructure/database/prisma/PrismaMedicaoRepository.js";
 import { PrismaOrdemServicoTramitacaoRepository } from "../../infrastructure/database/prisma/PrismaOrdemServicoTramitacaoRepository.js";
 import { PuppeteerMedicaoGenerator } from "../../infrastructure/pdf/PuppeteerMedicaoGenerator.js";
@@ -23,7 +23,7 @@ import { PrismaEmpenhoRepository } from "../../infrastructure/database/prisma/Pr
 
 // Orçamento e medições da OS (domínio engenharia): lançam ENGENHARIA, COORDENACAO e MASTER; os
 // demais perfis só leem, e a EMPRESA só as OS dos próprios contratos e as medições fechadas
-export const MedicaoRoutes = Router();
+export const MedicaoRoutes = new EndpointRegistry();
 
 const repository = new PrismaMedicaoRepository();
 const empenhoRepository = new PrismaEmpenhoRepository();

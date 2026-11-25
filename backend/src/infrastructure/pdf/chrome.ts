@@ -1,7 +1,14 @@
-import type { Browser, LaunchOptions, PDFOptions } from "puppeteer";
+import type { Browser, LaunchOptions, PDFOptions } from "puppeteer-core";
 
 // Opções do Chrome conforme o servidor
-function launchOptions(): LaunchOptions {
+async function launchOptions(): Promise<LaunchOptions> {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.PDF_CHROMIUM_MODE === "serverless") {
+    const { default: chromium } = await import("@sparticuz/chromium");
+    return { args: chromium.args, executablePath: await chromium.executablePath(), headless: "shell" };
+  }
+  if (!process.env.PUPPETEER_EXECUTABLE_PATH) {
+    throw new Error("Configure PUPPETEER_EXECUTABLE_PATH for local PDFs, or use PDF_CHROMIUM_MODE=serverless on Linux.");
+  }
   const args: string[] = [];
   if (process.platform === "linux") {
     // Em container o /dev/shm costuma ser pequeno e derruba o Chrome em páginas grandes
@@ -11,7 +18,7 @@ function launchOptions(): LaunchOptions {
   }
   // Com PUPPETEER_EXECUTABLE_PATH (Chromium do sistema) usa o headless novo, que todo Chrome atual tem;
   // sem ela, o chrome-headless-shell baixado na instalação (ver .puppeteerrc.cjs)
-  return { headless: process.env.PUPPETEER_EXECUTABLE_PATH ? true : "shell", args };
+  return { headless: true, executablePath: process.env.PUPPETEER_EXECUTABLE_PATH, args };
 }
 
 // Um Chrome por processo, aberto no primeiro PDF e reaproveitado por todos os documentos; se cair,
@@ -20,8 +27,8 @@ let browserPromise: Promise<Browser> | null = null;
 
 function getBrowser(): Promise<Browser> {
   if (!browserPromise) {
-    browserPromise = import("puppeteer")
-      .then(({ default: puppeteer }) => puppeteer.launch(launchOptions()))
+    browserPromise = import("puppeteer-core")
+      .then(async ({ default: puppeteer }) => puppeteer.launch(await launchOptions()))
       .then((browser) => {
         browser.on("disconnected", () => {
           browserPromise = null;

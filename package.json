@@ -1,0 +1,23 @@
+{
+  "name": "sb-engenharia",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "engines": { "node": ">=22.12.0" },
+  "devDependencies": { "typescript": "5.9.3" },
+  "scripts": {
+    "generate": "npm run prisma:generate --workspace backend && node scripts/generate-pdf-fonts.mjs",
+    "predev": "npm run generate",
+    "dev": "npm run dev --workspace frontend",
+    "build": "npm run generate && npm run build --workspace frontend && node scripts/check-function-size.mjs",
+    "start": "npm run start --workspace frontend",
+    "pretypecheck": "npm run generate",
+    "typecheck": "npm run typecheck --workspaces",
+    "pretest": "npm run generate",
+    "test": "npm test --workspace backend",
+    "test:next": "node scripts/verify-next-runtime.mjs",
+    "test:serverless": "docker compose -f compose.serverless.yml up --build --abort-on-container-exit --exit-code-from test",
+    "generate:routes": "node scripts/generate-api-routes.mjs",
+    "verify:deployment": "node backend/scripts/verify-runtime.mjs"
+  }
+}

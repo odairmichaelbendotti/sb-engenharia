@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams } from "../../navigation";
 import { ArrowLeft, Building2 } from "lucide-react";
 import { useTenants } from "../../store/tenants";
 import { SummaryStrip } from "../../components/SummaryStrip";

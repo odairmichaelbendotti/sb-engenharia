@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate } from "../../navigation";
 import { Building2, ArrowDown, ArrowUp } from "lucide-react";
 import { SummaryStrip } from "../../components/SummaryStrip";
 import { Table, TableBody, TableHead, Td, Th, Tr } from "../../components/ui";

@@ -3,7 +3,7 @@ import { PlanejadoSection } from "./PlanejadoCell";
 import { AtivarOrdemServicoButton } from "./AtivarOrdemServico";
 import { ANEXOS_PADRAO, numeroRomano } from "./anexos-os";
 import { lazy, Suspense, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import {
   ClipboardList,
   Building2,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FileDown, ListChecks, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { Link, NavLink, useNavigate, useParams } from "react-router";
+import { Link, NavLink, useNavigate, useParams } from "../../navigation";
 import { toast } from "sonner";
 import type { MedicaoDetalhe, PlanilhaOrcamento } from "../../../types/medicao";
 import { useMedicoes } from "../../store/medicoes";

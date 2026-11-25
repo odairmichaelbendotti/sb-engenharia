@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams } from "../../navigation";
 import { useInvoice } from "../../store/invoices";
 import type { Invoice, InvoiceStatus } from "../../../types/invoice";
 import { AddModal, InvoiceTable, DeleteModal, EditModal, InvoiceFilters } from "./index";

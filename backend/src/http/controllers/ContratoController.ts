@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import { type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import type { CreateContratoUseCase } from "../../application/usecases/contrato/CreateContratoUseCase.js";
 import type { ListContratosUseCase } from "../../application/usecases/contrato/ListContratosUseCase.js";
 import type { ListContratoOptionsForObraUseCase } from "../../application/usecases/contrato/ListContratoOptionsForObraUseCase.js";

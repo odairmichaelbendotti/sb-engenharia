@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Mail, Loader } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../../navigation";
 import { useUser } from "../../../store/user";
 import PasswordInput from "../PasswordInput";
 import { Button, Field, Input } from "../../../components/ui";

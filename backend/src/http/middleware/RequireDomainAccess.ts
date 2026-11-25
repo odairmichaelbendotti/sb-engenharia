@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from "express";
+import { type NextFunction, type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import {
   DomainAccessPolicy,
   type BusinessDomain,

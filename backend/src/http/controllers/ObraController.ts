@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import { type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import type { CreateObraUseCase } from "../../application/usecases/obra/CreateObraUseCase.js";
 import type { ListObrasUseCase } from "../../application/usecases/obra/ListObrasUseCase.js";
 import type { ListObraOptionsForInvoiceUseCase } from "../../application/usecases/obra/ListObraOptionsForInvoiceUseCase.js";
@@ -90,7 +90,7 @@ export class ObraController {
 
       const data = await this.listObras.execute({
         tenant_id: user.role === "PLATFORM_ADMIN" ? undefined : user.tenant_id,
-        company_id: user.role === "EMPRESA" ? user.company_id! : undefined,
+        ...(user.role === "EMPRESA" ? { company_id: user.company_id! } : {}),
         includeInvoices: new DomainAccessPolicy().can(user.role, "administrativo", "view"),
       });
       res.status(200).json(data);

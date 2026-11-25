@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowLeft, Eye, ListChecks, Ruler } from "lucide-react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink } from "../../navigation";
 import type { PlanilhaOrcamento } from "../../../types/medicao";
 import { useEntityViewer } from "../../store/entityViewer";
 import { formatCurrency } from "../../utils/format-currency";

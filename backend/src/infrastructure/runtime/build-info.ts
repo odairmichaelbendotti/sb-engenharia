@@ -1,18 +1,8 @@
-import { readFileSync } from "node:fs";
+const revision = process.env.SB_BUILD_REVISION;
+const builtAt = process.env.SB_BUILD_AT;
 
-type BuildInfo = { revision: string | null; builtAt: string | null };
-
-function loadBuildInfo(): BuildInfo {
-  try {
-    const data = JSON.parse(readFileSync(new URL("../../../build-info.json", import.meta.url), "utf8"));
-    if (typeof data.revision === "string" && /^[a-f0-9]{40,64}$/.test(data.revision) && typeof data.builtAt === "string") {
-      return { revision: data.revision, builtAt: data.builtAt };
-    }
-  } catch {
-    // Desenvolvimento com tsx não usa o artefato de produção.
-  }
-  return { revision: null, builtAt: null };
-}
-
-// Copiado uma única vez na inicialização do processo, não a cada requisição.
-export const BUILD_INFO = Object.freeze(loadBuildInfo());
+// Os valores são fixados pelo Next no build, nunca inferidos do código em execução.
+export const BUILD_INFO = Object.freeze({
+  revision: revision && /^[a-f0-9]{40,64}$/.test(revision) ? revision : null,
+  builtAt: builtAt && !Number.isNaN(Date.parse(builtAt)) ? builtAt : null,
+});

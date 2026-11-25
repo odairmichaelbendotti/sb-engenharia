@@ -1,0 +1,34 @@
+name: sb-next-serverless-test
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: next_test
+      POSTGRES_PASSWORD: isolated-test-password
+      POSTGRES_DB: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U next_test -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql
+  test:
+    build:
+      context: .
+      dockerfile: scripts/serverless.Dockerfile
+    network_mode: "service:db"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NEXT_TEST_DATABASE_URL: postgresql://next_test:isolated-test-password@127.0.0.1:5432/postgres
+      VERCEL: "1"
+      NEXT_TEST_BROWSER: "1"
+    read_only: true
+    tmpfs:
+      - /tmp:size=768m,exec
+    volumes:
+      - ./output/serverless-tests:/var/task/output/next-migration-tests
+    mem_limit: 2g
+    cpus: 1

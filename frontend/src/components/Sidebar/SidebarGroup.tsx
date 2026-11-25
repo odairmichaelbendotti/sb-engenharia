@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation } from "../../navigation";
 import type { LucideIcon } from "lucide-react";
 
 type SidebarItem = {

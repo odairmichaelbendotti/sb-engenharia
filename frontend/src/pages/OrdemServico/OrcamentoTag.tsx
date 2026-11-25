@@ -1,5 +1,5 @@
 import { ArrowUpRight, Calculator } from "lucide-react";
-import { Link } from "react-router";
+import { Link } from "../../navigation";
 import { usePermission } from "../../hooks/usePermission";
 import { orcamentoHref } from "./orcamento-link";
 

@@ -42,6 +42,6 @@
     "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "include": ["src/**/*", "server.ts", "prisma.config.ts", "*.d.ts"],
+  "include": ["src/**/*", "prisma.config.ts", "*.d.ts"],
   "exclude": ["node_modules", "dist", "src/**/*.test.ts"]
 }

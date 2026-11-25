@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { useParams } from "../../navigation";
 import { EmptyNote } from "../../components/EntityViewer/ViewFrame";
 import { OrcamentoEditor } from "./OrcamentoEditor";
 import { OrcamentoLeitura } from "./OrcamentoLeitura";

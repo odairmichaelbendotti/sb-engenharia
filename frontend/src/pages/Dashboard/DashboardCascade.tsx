@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link } from "../../navigation";
 import { ChevronRight } from "lucide-react";
 import type { CascadeStep } from "./useDashboardData";
 

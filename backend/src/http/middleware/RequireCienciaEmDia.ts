@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from "express";
+import { type NextFunction, type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import type { VerificarBloqueioCienciaUseCase } from "../../application/usecases/ordem-servico-tramitacao/VerificarBloqueioCienciaUseCase.js";
 
 // Código que o frontend reconhece para mostrar a tela de bloqueio (só as OS pendentes de ciência)

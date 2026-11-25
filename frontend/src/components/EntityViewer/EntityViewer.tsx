@@ -1,4 +1,4 @@
-import { useLocation } from "react-router";
+import { useLocation } from "../../navigation";
 import { invoiceLabel } from "../../utils/status-display";
 import { useEntityViewer, type EntityRef } from "../../store/entityViewer";
 import { useInvoice } from "../../store/invoices";

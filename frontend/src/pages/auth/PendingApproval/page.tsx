@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, Mail, LogOut, Building2 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../../navigation";
 import { toast } from "sonner";
 import { useUser } from "../../../store/user";
 import { getInitials } from "../../../utils/get-initial";

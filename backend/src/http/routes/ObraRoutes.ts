@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaObraRepository } from "../../infrastructure/database/prisma/PrismaObraRepository.js";
 import { PrismaOrdemServicoRepository } from "../../infrastructure/database/prisma/PrismaOrdemServicoRepository.js";
 import { CreateObraUseCase } from "../../application/usecases/obra/CreateObraUseCase.js";
@@ -19,7 +19,7 @@ import { RequireCienciaEmDia } from "../middleware/RequireCienciaEmDia.js";
 import { PrismaOrdemServicoTramitacaoRepository } from "../../infrastructure/database/prisma/PrismaOrdemServicoTramitacaoRepository.js";
 import { VerificarBloqueioCienciaUseCase } from "../../application/usecases/ordem-servico-tramitacao/VerificarBloqueioCienciaUseCase.js";
 
-export const ObraRoutes = Router();
+export const ObraRoutes = new EndpointRegistry();
 
 const repository = new PrismaObraRepository();
 const ordemServicoRepository = new PrismaOrdemServicoRepository();

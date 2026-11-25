@@ -1,9 +1,6 @@
 {
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://74.50.67.174/api/:path*"
-    },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
+  "framework": "nextjs",
+  "outputDirectory": ".next",
+  "installCommand": "cd .. && npm ci",
+  "buildCommand": "cd .. && npm run build"
 }

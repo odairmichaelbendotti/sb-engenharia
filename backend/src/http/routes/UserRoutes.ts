@@ -1,4 +1,4 @@
-import { Router, type Response, type Request } from "express";
+import { EndpointRegistry, type HttpResponse as Response, type HttpRequest as Request } from "../transport.js";
 import { UserController } from "../controllers/UserController.js";
 import { SignUpUseCase } from "../../application/usecases/user/SignUpUseCase.js";
 import { PrismaUserRepository } from "../../infrastructure/database/prisma/PrismaUserRepository.js";
@@ -13,7 +13,7 @@ import { DisapproveUserUseCase } from "../../application/usecases/user/Disapprov
 import { ListUsersUseCase } from "../../application/usecases/user/ListUsersUseCase.js";
 import { UpdateUserRoleUseCase } from "../../application/usecases/user/UpdateUserRoleUseCase.js";
 
-export const UserRoutes = Router();
+export const UserRoutes = new EndpointRegistry();
 
 const repository = new PrismaUserRepository();
 const hash = new HashGenerator();
@@ -39,15 +39,15 @@ const userController = new UserController(
 const middleware = new AuthMiddleware(token, repository);
 
 UserRoutes.post("/signup", (req: Request, res: Response) => {
-  userController.signup(req, res);
+  return userController.signup(req, res);
 });
 
 UserRoutes.post("/signin", (req: Request, res: Response) => {
-  userController.signin(req, res);
+  return userController.signin(req, res);
 });
 
 UserRoutes.post("/logout", (req: Request, res: Response) => {
-  userController.logout(req, res);
+  return userController.logout(req, res);
 });
 
 UserRoutes.get("/me", middleware.handle, (req: Request, res: Response) => {
@@ -59,7 +59,7 @@ UserRoutes.get(
   "/list-unapproved-users",
   middleware.handle,
   (req: Request, res: Response) => {
-    userController.listUnapprovedUsers(req, res);
+    return userController.listUnapprovedUsers(req, res);
   },
 );
 
@@ -67,7 +67,7 @@ UserRoutes.put(
   "/user/:id/approve",
   middleware.handle,
   (req: Request, res: Response) => {
-    userController.approve(req, res);
+    return userController.approve(req, res);
   },
 );
 
@@ -75,7 +75,7 @@ UserRoutes.delete(
   "/user/:id/disapprove",
   middleware.handle,
   (req: Request, res: Response) => {
-    userController.disapprove(req, res);
+    return userController.disapprove(req, res);
   },
 );
 
@@ -83,7 +83,7 @@ UserRoutes.get(
   "/list/users",
   middleware.handle,
   (req: Request, res: Response) => {
-    userController.list(req, res);
+    return userController.list(req, res);
   },
 );
 
@@ -91,6 +91,6 @@ UserRoutes.put(
   "/user/:id/role",
   middleware.handle,
   (req: Request, res: Response) => {
-    userController.updateRole(req, res);
+    return userController.updateRole(req, res);
   },
 );

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaEmpenhoRepository } from "../../infrastructure/database/prisma/PrismaEmpenhoRepository.js";
 import { CreateEmpenhoUseCase } from "../../application/usecases/empenho/CreateEmpenhoUseCase.js";
 import { EmpenhoController } from "../controllers/EmpenhoController.js";
@@ -12,7 +12,7 @@ import { PrismaContratoRepository } from "../../infrastructure/database/prisma/P
 import { UpdateStatusEmpenhoUseCase } from "../../application/usecases/empenho/UpdateEmpenhoStatusUseCase.js";
 import { RequireDomainAccess } from "../middleware/RequireDomainAccess.js";
 
-export const EmpenhoRoutes = Router();
+export const EmpenhoRoutes = new EndpointRegistry();
 
 const repository = new PrismaEmpenhoRepository();
 const contratoRepository = new PrismaContratoRepository();

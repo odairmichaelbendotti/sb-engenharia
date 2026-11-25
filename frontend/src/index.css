@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Tipografia: Montserrat carregada no index.html, com fallback do sistema */
+  /* Tipografia: Montserrat carregada no layout do Next, com fallback do sistema */
   --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Corpo das tabelas: entre text-xs (12px) e text-sm (14px), mais denso */

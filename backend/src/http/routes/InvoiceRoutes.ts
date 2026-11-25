@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaInvoiceRepository } from "../../infrastructure/database/prisma/PrismaInvoiceRepository.js";
 import { InvoiceController } from "../controllers/InvoiceController.js";
 import { ListInvoicesUseCase } from "../../application/usecases/invoice/ListInvoicesUseCase.js";
@@ -17,7 +17,7 @@ import { TokenGenerator } from "../../infrastructure/cryptography/TokenGenerator
 import { PrismaUserRepository } from "../../infrastructure/database/prisma/PrismaUserRepository.js";
 import { RequireDomainAccess } from "../middleware/RequireDomainAccess.js";
 
-export const InvoiceRoutes = Router();
+export const InvoiceRoutes = new EndpointRegistry();
 
 const repository = new PrismaInvoiceRepository();
 const empenhoRepository = new PrismaEmpenhoRepository();

@@ -1,6 +1,4 @@
 import { createServer } from "node:http";
-import { execFileSync, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { verifyRuntime } from "../../../scripts/verify-runtime.mjs";
 
@@ -48,16 +46,5 @@ describe("Verificação do backend publicado", () => {
     await serve({ status: "ok", database: "ok", revision, builtAt: "2026-11-19T12:00:00Z" }, 401, async (url) => {
       await expect(verifyRuntime(url, revision)).resolves.toEqual({ revision, builtAt: "2026-11-19T12:00:00Z" });
     });
-  });
-  it("rejeita PM2 de outra cópia do projeto sem expor o restante do ambiente", () => {
-    const script = fileURLToPath(new URL("../../../scripts/check-pm2-runtime.mjs", import.meta.url));
-    const input = JSON.stringify([{ name: "sb-backend", pm2_env: { pm_cwd: "/outra-pasta/backend", pm_exec_path: "/outra-pasta/backend/dist/server.js", SECRET_EXAMPLE: "not-for-output" } }]);
-    const result = spawnSync(process.execPath, [script, "/projeto/backend"], { input, encoding: "utf8" });
-    expect(result.status).toBe(1); expect(result.stderr).toContain("Esperado"); expect(result.stderr).not.toContain("not-for-output");
-  });
-  it("confirma o caminho do script e da pasta no PM2", () => {
-    const script = fileURLToPath(new URL("../../../scripts/check-pm2-runtime.mjs", import.meta.url));
-    const input = JSON.stringify([{ name: "sb-backend", pm2_env: { pm_cwd: "/projeto/backend", pm_exec_path: "/projeto/backend/dist/server.js" } }]);
-    expect(execFileSync(process.execPath, [script, "/projeto/backend"], { input, encoding: "utf8" })).toContain("server.js");
   });
 });

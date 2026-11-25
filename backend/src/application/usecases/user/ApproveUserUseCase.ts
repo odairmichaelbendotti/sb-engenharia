@@ -5,7 +5,7 @@ import type { User } from "../../../generated/prisma/client.js";
 
 export class ApproveUserUseCase {
   constructor(private userRepository: IUserRepository) {}
-  async execute({ userId, user }: { userId: string; user: User }) {
+  async execute({ userId, user }: { userId: string; user: Pick<User, "id" | "role" | "tenant_id"> }) {
     const userExists = await this.userRepository.findById(userId);
 
     if (!userExists) {

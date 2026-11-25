@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import { EndpointRegistry, type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import { AuthMiddleware } from "../middleware/AuthMiddleware.js";
 import { TokenGenerator } from "../../infrastructure/cryptography/TokenGenerator.js";
 import { PrismaUserRepository } from "../../infrastructure/database/prisma/PrismaUserRepository.js";
@@ -7,7 +7,7 @@ import { dadosAlteracao, dadosFiscal, dadosRamal, fiscalizacaoEscopo, idsOrdens,
 import { DomainError } from "../../domain/errors/DomainError.js";
 import { DomainAccessPolicy } from "../../domain/polices/DomainAccessPolicy.js";
 
-export const FiscalizacaoRoutes = Router();
+export const FiscalizacaoRoutes = new EndpointRegistry();
 const auth = new AuthMiddleware(new TokenGenerator(), new PrismaUserRepository());
 const repository = new PrismaFiscalizacaoRepository();
 

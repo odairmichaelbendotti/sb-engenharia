@@ -1,4 +1,4 @@
-import { Navigate } from "react-router";
+import { Navigate } from "../../navigation";
 import { usePermission } from "../../hooks/usePermission";
 
 type RequireRoleProps = {

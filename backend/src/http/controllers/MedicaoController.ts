@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import { type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import type { GetPlanilhaOrcamentoUseCase } from "../../application/usecases/medicao/GetPlanilhaOrcamentoUseCase.js";
 import type { SaveOrcamentoUseCase } from "../../application/usecases/medicao/SaveOrcamentoUseCase.js";
 import type { CreateMedicaoUseCase } from "../../application/usecases/medicao/CreateMedicaoUseCase.js";

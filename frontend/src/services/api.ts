@@ -4,10 +4,8 @@ type RequestInit = {
   credentials?: "include" | "same-origin" | "omit";
 };
 
-// Em produção a API passa pelo rewrite /api do vercel.json (mesmo domínio do
-// front); chamar o backend em outro domínio torna o cookie `auth` de terceiro,
-// e o navegador o descarta — a sessão some no F5.
-const API_BASE = import.meta.env.PROD ? "/api" : import.meta.env.VITE_HOST;
+// Next.js serve as telas e a API na mesma origem, inclusive em desenvolvimento.
+const API_BASE = "/api";
 
 // Código do 403 que o backend devolve quando a empresa precisa dar ciência de uma OS vencida
 const CIENCIA_PENDENTE = "CIENCIA_PENDENTE";

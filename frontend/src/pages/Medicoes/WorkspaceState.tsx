@@ -1,5 +1,5 @@
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { Link } from "react-router";
+import { Link } from "../../navigation";
 import { Button } from "../../components/ui";
 
 // Carregando ou erro ao abrir a OS nas telas de trabalho

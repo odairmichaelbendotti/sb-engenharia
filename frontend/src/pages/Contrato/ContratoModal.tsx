@@ -15,7 +15,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { usePermission } from "../../hooks/usePermission";
 import { toast } from "sonner";
 import { StepForm, type FormStep } from "../../components/StepForm";

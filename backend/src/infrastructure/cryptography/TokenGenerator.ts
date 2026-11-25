@@ -4,13 +4,13 @@ import type { ITokenGenerator } from "../../domain/cryptography/TokenGenerator.j
 import type { ITokenValidator } from "../../domain/cryptography/TokenValidator.js";
 
 export class TokenGenerator implements ITokenGenerator, ITokenValidator {
-  private readonly secret: string;
-
-  constructor() {
+  // As rotas são carregadas durante o build do Next; segredos só são exigidos
+  // quando uma operação de autenticação é executada no servidor.
+  private get secret(): string {
     const secret = process.env.JWT_SECRET;
 
     if (!secret) throw new DomainError("JWT_SECRET is not defined");
-    this.secret = secret;
+    return secret;
   }
 
   generate(payload: object): string {

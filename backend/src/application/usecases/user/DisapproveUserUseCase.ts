@@ -5,7 +5,7 @@ import type { User } from "../../../generated/prisma/client.js";
 
 export class DisapproveUserUseCase {
   constructor(private userRepository: IUserRepository) {}
-  async execute({ userId, user }: { userId: string; user: User }) {
+  async execute({ userId, user }: { userId: string; user: Pick<User, "id" | "role" | "tenant_id"> }) {
     if (!new DomainAccessPolicy().canDo(user.role, "manageUsers")) {
       throw new DomainError("User does not have permission");
     }

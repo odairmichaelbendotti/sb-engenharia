@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useBlocker } from "react-router";
+import { useNavigationGuard } from "nextjs-nav-guard";
 import { ConfirmDialog } from "../components/ui";
 
 /**
@@ -15,12 +15,7 @@ export function useUnsavedChangesGuard(dirty: boolean) {
     if (!dirty) bypassRef.current = false;
   }, [dirty]);
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirtyRef.current &&
-      !bypassRef.current &&
-      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
-  );
+  const blocker = useNavigationGuard({ enabled: () => dirtyRef.current && !bypassRef.current });
 
   useEffect(() => {
     if (!dirty) return;
@@ -37,13 +32,13 @@ export function useUnsavedChangesGuard(dirty: boolean) {
 
   const dialog = (
     <ConfirmDialog
-      open={blocker.state === "blocked"}
+      open={blocker.active}
       tone="danger"
       title="Sair sem salvar?"
       confirmLabel="Sair sem salvar"
       cancelLabel="Continuar editando"
-      onConfirm={() => blocker.proceed?.()}
-      onCancel={() => blocker.reset?.()}
+      onConfirm={blocker.accept}
+      onCancel={blocker.reject}
     >
       As alterações feitas nesta tela ainda não foram salvas e serão perdidas.
     </ConfirmDialog>

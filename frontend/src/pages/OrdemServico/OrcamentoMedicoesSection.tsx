@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowUpRight, Calculator, Eye, FileDown, PlayCircle, Ruler } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate } from "../../navigation";
 import { toast } from "sonner";
 import type { MedicaoResumo, PlanilhaOrcamento } from "../../../types/medicao";
 import { useMedicoes } from "../../store/medicoes";

@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import { type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import type { CreateTenantUseCase } from "../../application/usecases/tenant/CreateTenantUseCase.js";
 import { DomainError } from "../../domain/errors/DomainError.js";
 import type { GetTenantsUseCase } from "../../application/usecases/tenant/GetTenantsUseCase.js";

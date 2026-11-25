@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { usePermission } from "../../hooks/usePermission";
 import {
   Building2,

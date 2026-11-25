@@ -4,10 +4,11 @@ import type { ListUnapprovedUsersUseCase } from "../../application/usecases/user
 import type { SignInUseCase } from "../../application/usecases/user/SignInUseCase.js";
 import { SignUpUseCase } from "../../application/usecases/user/SignUpUseCase.js";
 import { DomainError } from "../../domain/errors/DomainError.js";
-import { type Request, type Response } from "express";
+import { type HttpRequest as Request, type HttpResponse as Response } from "../transport.js";
 import type { User } from "../../generated/prisma/client.js";
 import type { ListUsersUseCase } from "../../application/usecases/user/ListUsersUseCase.js";
 import type { UpdateUserRoleUseCase } from "../../application/usecases/user/UpdateUserRoleUseCase.js";
+import { authCookieOptions } from "../auth-cookie.js";
 
 const VALID_ROLES = [
   "USER",
@@ -53,10 +54,8 @@ export class UserController {
       };
 
       res.cookie("auth", token, {
-        httpOnly: true,
+        ...authCookieOptions(),
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 dias, em ms — mesmo prazo do JWT
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       });
       res.status(201).json(userResponse);
     } catch (err) {
@@ -77,10 +76,8 @@ export class UserController {
       });
 
       res.cookie("auth", token, {
-        httpOnly: true,
+        ...authCookieOptions(),
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 dias, em ms — mesmo prazo do JWT
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       });
       res.status(200).json({
         id: user.id,
@@ -101,7 +98,7 @@ export class UserController {
     }
   }
   logout(req: Request, res: Response) {
-    res.clearCookie("auth");
+    res.clearCookie("auth", authCookieOptions());
     res.status(200).json({ message: "Logout successful" });
   }
   async listUnapprovedUsers(req: Request, res: Response) {

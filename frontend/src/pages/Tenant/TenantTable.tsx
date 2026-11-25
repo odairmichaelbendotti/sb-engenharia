@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { Building2, Eye, Mail, Phone } from "lucide-react";
 import { ActionMenu, CodeTag, Pagination, Table, TableBody, TableHead, Td, Th, Tr } from "../../components/ui";
 import type { Tenant } from "../../../types/tenant";

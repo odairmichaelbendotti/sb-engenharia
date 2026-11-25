@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, CheckCircle2, Edit2, Eye, FolderOpen, Map as MapIcon, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import type { Obra } from "../../../types/obra";
 import { formatDate, formatDateOnly } from "../../utils/format-currency";
 import { obraStatusDisplay } from "../../utils/status-display";

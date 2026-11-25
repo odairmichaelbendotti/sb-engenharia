@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { EndpointRegistry } from "../transport.js";
 import { PrismaCompanyRepository } from "../../infrastructure/database/prisma/PrismaCompanyRepository.js";
 import { CreateCompanyUseCase } from "../../application/usecases/company/CreateCompanyUseCase.js";
 import { CompanyController } from "../controllers/CompanyController.js";
@@ -13,7 +13,7 @@ import { HashGenerator } from "../../infrastructure/cryptography/HashGenerator.j
 import { RequireDomainAccess } from "../middleware/RequireDomainAccess.js";
 import { RequireCapability } from "../middleware/RequireCapability.js";
 
-export const CompanyRoutes = Router();
+export const CompanyRoutes = new EndpointRegistry();
 
 const repository = new PrismaCompanyRepository();
 const userRepository = new PrismaUserRepository();

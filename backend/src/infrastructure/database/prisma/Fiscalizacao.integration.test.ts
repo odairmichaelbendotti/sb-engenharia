@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
-import type { Server } from "node:http";
+import { HttpRequest, executeEndpoint, type Endpoint } from "../../../http/transport.js";
 import { Client } from "pg";
 import type { AuthenticatedUser } from "../../../@types/AuthenticatedUser.js";
 import { dadosAlteracao } from "../../../domain/fiscalizacao.js";
@@ -13,8 +13,7 @@ suite("Fiscalização — migração, API e persistência em PostgreSQL isolado"
   let prisma: typeof import("../../prisma/prisma.js").prisma;
   let repository: InstanceType<typeof import("./PrismaFiscalizacaoRepository.js").PrismaFiscalizacaoRepository>;
   let osRepository: InstanceType<typeof import("./PrismaOrdemServicoRepository.js").PrismaOrdemServicoRepository>;
-  let server: Server;
-  let base: string;
+  let endpoints: Endpoint[];
   let token: (id: string) => string;
   let antigoFiscal: string;
   let novoFiscal: string;
@@ -23,10 +22,21 @@ suite("Fiscalização — migração, API e persistência em PostgreSQL isolado"
   const user: AuthenticatedUser = { id: "master", name: "Gestor", email: "master@example.com", approved: true, role: "MASTER", tenant_id: "a" };
   const alteracao = dadosAlteracao({ vigencia: new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date()), motivo: "Portaria 123 — teste de substituição" });
   async function request(path: string, id: string, body?: object, method = "POST") {
-    const response = await fetch(`${base}/api/fiscalizacao${path}`, {
-      method: body ? method : "GET", headers: { Cookie: `auth=${token(id)}`, "Content-Type": "application/json" },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+    const url = new URL(`http://localhost/fiscalizacao${path}`);
+    const verb = body ? method : "GET";
+    let params: Record<string, string> = {};
+    const endpoint = endpoints.find((item) => {
+      if (item.method !== verb) return false;
+      const names: string[] = [];
+      const pattern = item.path.replace(/:([a-zA-Z]+)/g, (_, name: string) => { names.push(name); return "([^/]+)"; });
+      const match = new RegExp(`^${pattern}$`).exec(url.pathname);
+      if (!match) return false;
+      params = Object.fromEntries(names.map((name, index) => [name, match[index + 1]!]));
+      return true;
     });
+    if (!endpoint) throw new Error(`Missing endpoint: ${verb} ${url.pathname}`);
+    const response = await executeEndpoint(endpoint, new HttpRequest(verb, endpoint.path, params,
+      Object.fromEntries(url.searchParams), body ?? {}, { auth: token(id) }));
     return { status: response.status, data: await response.json() };
   }
   beforeAll(async () => {
@@ -79,17 +89,10 @@ suite("Fiscalização — migração, API e persistência em PostgreSQL isolado"
     ] });
     const { TokenGenerator } = await import("../../cryptography/TokenGenerator.js");
     const generator = new TokenGenerator(); token = (id) => generator.generate({ id });
-    const { default: express } = await import("express");
-    const { default: cookieParser } = await import("cookie-parser");
     const { FiscalizacaoRoutes } = await import("../../../http/routes/FiscalizacaoRoutes.js");
-    const app = express(); app.use(express.json(), cookieParser()); app.use("/api", FiscalizacaoRoutes);
-    server = app.listen(0, "127.0.0.1");
-    await new Promise<void>((resolve) => server.once("listening", resolve));
-    const address = server.address(); if (!address || typeof address === "string") throw new Error("No HTTP address");
-    base = `http://127.0.0.1:${address.port}`;
+    endpoints = FiscalizacaoRoutes.definitions;
   }, 30000);
   afterAll(async () => {
-    if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     if (prisma) await prisma.$disconnect();
     if (db) await db.end();
     if (admin) { await admin.query(`DROP DATABASE IF EXISTS "${dbname}" WITH (FORCE)`); await admin.end(); }

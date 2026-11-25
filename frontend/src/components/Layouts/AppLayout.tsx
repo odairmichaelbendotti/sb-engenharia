@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "../../navigation";
 import { ClipboardCheck } from "lucide-react";
 import Sidebar from "../Sidebar/Sidebar";
 import MobileSidebar from "../Sidebar/MobileSidebar";
@@ -15,7 +15,7 @@ const EMPRESA_HOME = "/mapa-obras";
 // Recalcula as pendências da empresa: o prazo pode vencer com a tela aberta
 const PENDENCIAS_POLL_MS = 60_000;
 
-const AppLayout = () => {
+const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const { user } = useUser();
   const location = useLocation();
   const isEmpresa = user?.role === "EMPRESA";
@@ -67,7 +67,7 @@ const AppLayout = () => {
           </div>
         )}
         {/* Prazo de ciência vencido: até dar ciência, a empresa só vê as pendências */}
-        {bloqueada ? <PendenciasCiencia bloqueada /> : <Outlet />}
+        {bloqueada ? <PendenciasCiencia bloqueada /> : children}
       </div>
 
       {/* Visualização de qualquer registro (NF, empenho, contrato, empresa, OS, obra) */}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "../../navigation";
 import { Bell, CheckCheck } from "lucide-react";
 import { useNotificacoes } from "../../store/notificacoes";
 import { usePermission } from "../../hooks/usePermission";
