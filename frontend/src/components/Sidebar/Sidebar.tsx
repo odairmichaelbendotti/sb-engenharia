@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { SquareDashedMousePointer, LogOut, Building2 } from "lucide-react";
-import { useNavigate } from "../../navigation";
+import { SquareDashedMousePointer, Building2 } from "lucide-react";
 import { adminItems } from "./adm-items";
 import { empresaItems } from "./empresa-items";
 import { engItems } from "./eng-items";
@@ -8,15 +7,13 @@ import { gestaoItems } from "./gestao-items";
 import { plataformaItems } from "./plataforma-items";
 import { useUser } from "../../store/user";
 import { useTenants } from "../../store/tenants";
-import { getInitials } from "../../utils/get-initial";
 import SidebarGroup from "./SidebarGroup";
 import { usePermission } from "../../hooks/usePermission";
-import { IconButton } from "../ui";
+import { ProfileMenu } from "../Profile/ProfileMenu";
 import { NotificationBell } from "../Notifications/NotificationBell";
 
 const Sidebar = () => {
-  const navigate = useNavigate();
-  const { user, logout } = useUser();
+  const { user } = useUser();
   const {
     canManageOrganization,
     canApproveUsers,
@@ -33,15 +30,6 @@ const Sidebar = () => {
   }, [tenantOptions.length, listTenantOptions]);
 
   const tenantName = tenantOptions.find((t) => t.id === user?.tenant_id)?.name;
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/signin");
-    } catch (error) {
-      console.error("Failed to logout:", error);
-    }
-  };
 
   return (
     <div className="hidden md:flex w-64 shrink-0 px-4 py-5 border-r border-border bg-surface h-full">
@@ -90,22 +78,9 @@ const Sidebar = () => {
           )}
         </div>
 
-        {/* Footer here */}
-        <div className="border-t border-border flex items-center justify-between pt-4 mt-4 gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="w-9 h-9 bg-primary-500 rounded-full flex items-center justify-center text-white font-semibold text-xs shrink-0">
-              {getInitials(user?.name || "Usuário")}
-            </div>
-            <div className="flex-1 min-w-0 overflow-hidden">
-              <p className="text-sm font-semibold text-text-primary truncate">
-                {user?.name || "Usuário"}
-              </p>
-              <p className="text-xs text-text-secondary truncate">
-                {user?.email || "email@email.com"}
-              </p>
-            </div>
-          </div>
-          <IconButton icon={LogOut} label="Sair" size="sm" onClick={handleLogout} />
+        {/* Rodapé: perfil do usuário (editar perfil ou sair) */}
+        <div className="border-t border-border pt-4 mt-4">
+          <ProfileMenu tenantName={tenantName} />
         </div>
       </div>
     </div>

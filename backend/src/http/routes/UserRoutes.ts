@@ -12,6 +12,8 @@ import { ApproveUserUseCase } from "../../application/usecases/user/ApproveUserU
 import { DisapproveUserUseCase } from "../../application/usecases/user/DisapproveUserUseCase.js";
 import { ListUsersUseCase } from "../../application/usecases/user/ListUsersUseCase.js";
 import { UpdateUserRoleUseCase } from "../../application/usecases/user/UpdateUserRoleUseCase.js";
+import { UpdateProfileUseCase } from "../../application/usecases/user/UpdateProfileUseCase.js";
+import { ChangePasswordUseCase } from "../../application/usecases/user/ChangePasswordUseCase.js";
 
 export const UserRoutes = new EndpointRegistry();
 
@@ -24,6 +26,8 @@ const approveUser = new ApproveUserUseCase(repository);
 const disaproveUser = new DisapproveUserUseCase(repository);
 const listUsers = new ListUsersUseCase(repository);
 const updateUserRole = new UpdateUserRoleUseCase(repository);
+const updateProfile = new UpdateProfileUseCase(repository);
+const changePassword = new ChangePasswordUseCase(repository, hash, hash);
 
 const signUp = new SignUpUseCase(repository, hash, token, tenantRepository);
 const signIn = new SignInUseCase(repository, hash, token);
@@ -35,6 +39,8 @@ const userController = new UserController(
   disaproveUser,
   listUsers,
   updateUserRole,
+  updateProfile,
+  changePassword,
 );
 const middleware = new AuthMiddleware(token, repository);
 
@@ -53,6 +59,15 @@ UserRoutes.post("/logout", (req: Request, res: Response) => {
 UserRoutes.get("/me", middleware.handle, (req: Request, res: Response) => {
   res.set("Cache-Control", "no-store");
   res.json(req.user);
+});
+
+// Perfil do próprio usuário (conta aprovada: o AuthMiddleware só libera /me antes da aprovação)
+UserRoutes.put("/me/profile", middleware.handle, (req: Request, res: Response) => {
+  return userController.updateProfile(req, res);
+});
+
+UserRoutes.put("/me/password", middleware.handle, (req: Request, res: Response) => {
+  return userController.changePassword(req, res);
 });
 
 UserRoutes.get(

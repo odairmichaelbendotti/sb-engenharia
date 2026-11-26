@@ -191,7 +191,7 @@ Todos seguem o mesmo formato: `create<T>((set) => ({ ...estado, ...métodos asyn
 
 | Store | Estado | Rotas de API |
 |---|---|---|
-| `user.ts` | `user: User \| null` | `POST /signup`, `POST /signin`, `POST /logout`, `GET /me` |
+| `user.ts` | `user: User \| null` | `POST /signup`, `POST /signin`, `POST /logout`, `GET /me`, `PUT /me/profile` (`updateProfile`), `PUT /me/password` (`changePassword`) — os dois lançam `Error` com a mensagem já em português |
 | `companies.ts` | `companies`, `stats` | `GET /company/list`, `POST /company/create`, `DELETE /company/delete/:id`, `PUT /company/update/:id` + `findCep` (chama ViaCEP direto, único ponto que não usa `defaultFetch`) |
 | `empenhos.ts` | `data: ListEmpenhos \| null` | `GET /empenho/list`, `DELETE /empenho/delete/:id`, `PUT /empenho/update-status/:id` |
 | `invoices.ts` | campos de `InvoiceDashboard` espalhados no store | `GET /invoices/list`, `POST /invoices/create`, `DELETE /invoices/delete/:id`, `PUT /invoices/update/:id` — **`create`/`delete`/`update` não recalculam os totais do dashboard localmente**, só `list()` traz números atualizados |
@@ -256,6 +256,10 @@ Todo registro abre no mesmo modal: `components/EntityViewer/EntityViewer.tsx`, m
 - A tela de pendências da empresa renderiza `OrdemServicoView` direto com `ordemServico` (pode estar bloqueada e sem acesso à lista).
 - "Marcar como paga" (`screens/Invoice/MarkPaidDialog.tsx`) reenvia a nota inteira no `PUT /invoices/update/:id` trocando só o status. "Finalizar OS" e "Concluir obra" são `FinalizeOrdemServicoDialog` e `CompleteObraDialog` (menu ⋯ e modal).
 - `StepForm`: indicador com pontos de 24px (só a etapa atual com nome) e "Etapa N de M"; o erro de validação aparece dentro da etapa (faixa vermelha) e o foco vai para o primeiro campo vazio, sem toast.
+
+## Perfil do usuário (2026-11-26)
+
+O rodapé do menu lateral (desktop e mobile) é o `components/Profile/ProfileMenu.tsx`: avatar, nome e e-mail; clicar abre "Meu perfil" e "Sair da conta" (não há mais o ícone de sair solto). Sair pede confirmação (`ConfirmDialog`). "Meu perfil" abre `ProfileModal.tsx`: nome, e-mail e ramal editáveis, troca de senha opcional (senha atual + nova + confirmação), perfil de acesso e organização só para leitura. Salvar pede confirmação resumindo o que muda; fechar com alterações pede para descartar. Os diálogos vão em portal para o `document.body`, porque a gaveta mobile usa `transform` (prenderia o modal fixo).
 
 ## Login EMPRESA (somente leitura)
 
