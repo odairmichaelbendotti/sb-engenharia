@@ -8,6 +8,8 @@ import { type HttpRequest as Request, type HttpResponse as Response } from "../t
 import type { User } from "../../generated/prisma/client.js";
 import type { ListUsersUseCase } from "../../application/usecases/user/ListUsersUseCase.js";
 import type { UpdateUserRoleUseCase } from "../../application/usecases/user/UpdateUserRoleUseCase.js";
+import type { UpdateProfileUseCase } from "../../application/usecases/user/UpdateProfileUseCase.js";
+import type { ChangePasswordUseCase } from "../../application/usecases/user/ChangePasswordUseCase.js";
 import { authCookieOptions } from "../auth-cookie.js";
 
 const VALID_ROLES = [
@@ -28,6 +30,8 @@ export class UserController {
     private disaproveUser: DisapproveUserUseCase,
     private listUserUseCase: ListUsersUseCase,
     private updateUserRole: UpdateUserRoleUseCase,
+    private updateProfileUseCase: UpdateProfileUseCase,
+    private changePasswordUseCase: ChangePasswordUseCase,
   ) {}
 
   async signup(req: Request, res: Response) {
@@ -199,6 +203,45 @@ export class UserController {
       if (err instanceof DomainError) {
         return res.status(403).json({ message: err.message });
       }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+  async updateProfile(req: Request, res: Response) {
+    const { user } = req;
+    const { name, email, ramal } = req.body ?? {};
+
+    try {
+      const updated = await this.updateProfileUseCase.execute({ userId: user.id, name, email, ramal });
+      return res.status(200).json({
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        ramal: updated.ramal,
+        approved: updated.approved,
+        role: updated.role,
+        tenant_id: updated.tenant_id,
+        company_id: updated.company_id,
+      });
+    } catch (err) {
+      if (err instanceof DomainError) {
+        return res.status(400).json({ message: err.message });
+      }
+      console.error(err);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+  async changePassword(req: Request, res: Response) {
+    const { user } = req;
+    const { currentPassword, newPassword } = req.body ?? {};
+
+    try {
+      await this.changePasswordUseCase.execute({ userId: user.id, currentPassword, newPassword });
+      return res.status(204).send();
+    } catch (err) {
+      if (err instanceof DomainError) {
+        return res.status(400).json({ message: err.message });
+      }
+      console.error(err);
       return res.status(500).json({ message: "Internal server error" });
     }
   }

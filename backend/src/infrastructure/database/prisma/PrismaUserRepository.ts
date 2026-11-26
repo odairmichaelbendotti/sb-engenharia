@@ -4,6 +4,7 @@ import type {
   IUserRepository,
   ListUserType,
   UnapprovedUserDTO,
+  UpdateProfileType,
 } from "../../../domain/repositories/IUserRepository.js";
 import type { UserRole } from "../../../generated/prisma/enums.js";
 import { prisma } from "../../prisma/prisma.js";
@@ -135,5 +136,71 @@ export class PrismaUserRepository implements IUserRepository {
       where: { id: userId },
       data: { role },
     });
+  }
+  async updateProfile(userId: string, { name, email, ramal }: UpdateProfileType): Promise<User> {
+    try {
+      const user = await prisma.$transaction(async (db) => {
+        const updated = await db.user.update({
+          where: { id: userId },
+          data: { name, email, ramal, updatedAt: new Date() },
+        });
+
+        // Fiscal vinculado ao usuário guarda cópia do contato: mantém nome, e-mail e ramal em dia,
+        // igual à atualização de ramal feita pela tela de fiscalização
+        const contato = { nome: name, email: email.trim().toLowerCase(), ramal };
+        const fiscais = await db.fiscal.findMany({ where: { user_id: userId } });
+        for (const fiscal of fiscais) {
+          // Sem mudança no contato: não gera histórico à toa
+          if (fiscal.nome === contato.nome && fiscal.email === contato.email && fiscal.ramal === contato.ramal) continue;
+          await db.fiscal.update({ where: { id: fiscal.id }, data: contato });
+          await db.fiscalContrato.updateMany({ where: { fiscal_id: fiscal.id, ativo: true }, data: contato });
+          await db.fiscalizacaoHistorico.create({
+            data: {
+              tenant_id: fiscal.tenant_id,
+              fiscal_id: fiscal.id,
+              acao: "FISCAL_ATUALIZADO",
+              vigencia: new Date(),
+              motivo: "Dados de contato atualizados pelo próprio usuário no perfil.",
+              dados: {
+                anterior: { nome: fiscal.nome, email: fiscal.email, ramal: fiscal.ramal, ativo: fiscal.ativo, user_id: userId },
+                atual: { ...contato, ativo: fiscal.ativo, user_id: userId },
+              },
+              autor_id: updated.id,
+              autorNome: updated.name,
+              autorPerfil: updated.role,
+            },
+          });
+        }
+        return updated;
+      });
+
+      return new User({
+        id: user.id,
+        name: user.name,
+        approved: user.approved,
+        tenant_id: user.tenant_id,
+        email: user.email,
+        ramal: user.ramal,
+        password: user.password,
+        role: user.role,
+        company_id: user.company_id,
+      });
+    } catch (err) {
+      // E-mail único em User e em Fiscal (por unidade)
+      if (typeof err === "object" && err !== null && "code" in err && err.code === "P2002") {
+        throw new DomainError("Email already in use");
+      }
+      throw new DomainError("Failed to update profile");
+    }
+  }
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { password: passwordHash, updatedAt: new Date() },
+      });
+    } catch (err) {
+      throw new DomainError("Failed to update password");
+    }
   }
 }

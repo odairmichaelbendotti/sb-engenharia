@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Menu, X, LogOut, Building2 } from "lucide-react";
-import { useNavigate } from "../../navigation";
+import { Menu, X, Building2 } from "lucide-react";
 import { adminItems } from "./adm-items";
 import { empresaItems } from "./empresa-items";
 import { engItems } from "./eng-items";
@@ -8,16 +7,15 @@ import { gestaoItems } from "./gestao-items";
 import { plataformaItems } from "./plataforma-items";
 import { useUser } from "../../store/user";
 import { useTenants } from "../../store/tenants";
-import { getInitials } from "../../utils/get-initial";
 import SidebarGroup from "./SidebarGroup";
 import { usePermission } from "../../hooks/usePermission";
 import { IconButton } from "../ui";
+import { ProfileMenu } from "../Profile/ProfileMenu";
 import { NotificationBell } from "../Notifications/NotificationBell";
 
 const MobileSidebar = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const navigate = useNavigate();
-  const { user, logout } = useUser();
+  const { user } = useUser();
   const {
     canViewAdministrativo,
     canViewEngenharia,
@@ -36,16 +34,6 @@ const MobileSidebar = () => {
 
   function handleLinkClick() {
     setIsOpen(false);
-  }
-
-  async function handleLogout() {
-    try {
-      await logout();
-      setIsOpen(false);
-      navigate("/signin");
-    } catch (error) {
-      console.error("Failed to logout:", error);
-    }
   }
 
   return (
@@ -137,22 +125,9 @@ const MobileSidebar = () => {
             )}
           </div>
 
-          {/* Footer */}
+          {/* Rodapé: perfil do usuário (editar perfil ou sair) */}
           <div className="border-t border-border pt-4 mt-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-primary-500 rounded-full flex items-center justify-center text-white font-semibold text-xs shrink-0">
-                {getInitials(user?.name || "Usuário")}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-text-primary truncate">
-                  {user?.name || "Usuário"}
-                </p>
-                <p className="text-xs text-text-secondary truncate">
-                  {user?.email || "email@email.com"}
-                </p>
-              </div>
-              <IconButton icon={LogOut} label="Sair" size="sm" onClick={handleLogout} />
-            </div>
+            <ProfileMenu tenantName={tenantName} onSelect={handleLinkClick} />
           </div>
         </div>
       </div>
