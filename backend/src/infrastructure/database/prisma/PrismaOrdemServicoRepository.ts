@@ -22,7 +22,8 @@ import type {
 import { Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../prisma/prisma.js";
 import { anexosFromDb } from "../../../domain/documents/anexos-os.js";
-import { colunasEmissao, registrarEmissao } from "./tramitacao-tx.js";
+import { colunasEmissao, fotografarFiscais, registrarEmissao } from "./tramitacao-tx.js";
+import { registrarTrocaFiscalNaOs } from "./PrismaFiscalizacaoRepository.js";
 import { parseFiscaisEmissao } from "../../../domain/documents/fiscais-emissao.js";
 import { aplicarDesconto, formatCentavos, valorOrcadoItem } from "../../../domain/medicao/medicao-calc.js";
 import { orcadoPorOs, planejamento, type PlanejamentoRow } from "./os-planejamento.js";
@@ -191,7 +192,7 @@ const ORCAMENTO_ITEM_SELECT = {
 } as const;
 
 /**
- * OS antiga que recebeu o lote: refaz os preços do orçamento lançado só com BDI com o desconto novo,
+ * OS que recebeu ou trocou o lote: refaz os preços do orçamento lançado só com BDI com o desconto novo,
  * com a OS travada (o orçamento e as medições escrevem com a mesma trava). Confere de novo o que o
  * use case validou: sem medição fechada e empenhos somando o novo valor (no orçamento do contrato,
  * sem passar dele).
@@ -571,6 +572,19 @@ export class PrismaOrdemServicoRepository implements IOrdemServicoRepository {
           },
           include: LIST_ITEM_INCLUDE,
         });
+        if (data.trocaFiscais) {
+          for (const troca of data.trocaFiscais.trocas) {
+            await registrarTrocaFiscalNaOs(tx, {
+              tenant_id: saved.tenant_id,
+              contrato_id: data.trocaFiscais.contrato_id,
+              ordemServico_id: id,
+              autor: data.trocaFiscais.autor,
+              troca,
+            });
+          }
+          // OS emitida sem reemissão (ex.: antiga, sem tramitação): a edição corrige os fiscais do documento
+          if (!data.emissao && !saved.aguardandoEmissao) await fotografarFiscais(tx, id);
+        }
         if (data.emissao) await registrarEmissao(tx, id, data.emissao);
         return saved;
         // Com o lote novo, o desconto regrava item a item do orçamento (centenas de idas ao banco):

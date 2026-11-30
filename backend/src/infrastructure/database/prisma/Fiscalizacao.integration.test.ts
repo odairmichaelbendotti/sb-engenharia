@@ -177,12 +177,21 @@ suite("Fiscalização — migração, API e persistência em PostgreSQL isolado"
     expect((await osRepository.getDocumentData("os2"))?.fiscalTecnico?.nome).toBe("Nova Fiscal");
     expect((await osRepository.getDocumentData("os1"))?.fiscalTecnico?.nome).toBe("Fiscal Original");
   });
-  it("não permite trocar os fiscais pela edição geral da OS", async () => {
-    const { UpdateOrdemServicoUseCase } = await import("../../../application/usecases/ordem-servico/UpdateOrdemServicoUseCase.js");
-    const { PrismaEmpenhoRepository } = await import("./PrismaEmpenhoRepository.js");
-    const { PrismaObraRepository } = await import("./PrismaObraRepository.js");
-    const usecase = new UpdateOrdemServicoUseCase(osRepository, new PrismaEmpenhoRepository(), new PrismaObraRepository());
-    await expect(usecase.execute({ user, ordemServicoId: "os1", data: { fiscalTecnico_id: "antigo" } as Parameters<typeof usecase.execute>[0]["data"] })).rejects.toThrow("Gestão → Fiscalização");
+  it("registra nas duas trilhas a troca de fiscal feita na edição da OS e atualiza o documento", async () => {
+    const { registrarTrocaFiscalNaOs } = await import("./PrismaFiscalizacaoRepository.js");
+    const { fotografarFiscais } = await import("./tramitacao-tx.js");
+    // Mesma sequência do update da OS: grava o fiscal novo, o histórico e a foto do documento
+    await prisma.$transaction(async (tx) => {
+      await tx.ordemServico.update({ where: { id: "os1" }, data: { fiscalTecnico_id: null } });
+      await registrarTrocaFiscalNaOs(tx, { tenant_id: "a", contrato_id: "ca", ordemServico_id: "os1",
+        autor: { id: user.id, nome: user.name, perfil: user.role }, troca: { tipo: "TECNICO", anterior_id: novoVinculo, novo_id: null } });
+      await fotografarFiscais(tx, "os1");
+    });
+    expect(await prisma.ordemServicoEvento.findFirst({ where: { ordemServico_id: "os1", texto: { contains: "Alterado na edição da OS" } } }))
+      .toMatchObject({ autor_id: "master", texto: expect.stringContaining("Nova Fiscal → sem responsável") });
+    expect(await prisma.fiscalizacaoHistorico.findFirst({ where: { acao: "RESPONSAVEL_SUBSTITUIDO", motivo: "Alterado na edição da OS." } }))
+      .toMatchObject({ contrato_id: "ca", autor_id: "master", dados: expect.objectContaining({ origem: "EDICAO_OS", novo: null, ordens: [{ id: "os1", numero: "OS 1" }] }) });
+    expect((await osRepository.getDocumentData("os1"))?.fiscalTecnico).toBeNull();
   });
   it("o seletor expõe apenas usuários aprovados internos da unidade, sem credenciais", async () => {
     const result = await request("", "coordenacao");

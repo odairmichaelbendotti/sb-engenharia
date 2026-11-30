@@ -130,8 +130,11 @@ export function colunasEmissao(emissao: OrdemServicoEmissao) {
   };
 }
 
-/** Evento EMITIDA/REEMITIDA e aviso à empresa, na transação que gravou a OS. */
-export async function registrarEmissao(db: Db, ordemServico_id: string, emissao: OrdemServicoEmissao) {
+/**
+ * Fotografa no documento da OS os fiscais atuais (nome, ramal, e-mail): o PDF mostra essa foto,
+ * para correções posteriores no cadastro não mudarem a OS já emitida.
+ */
+export async function fotografarFiscais(db: Db, ordemServico_id: string) {
   const fiscais = await db.ordemServico.findUniqueOrThrow({ where: { id: ordemServico_id }, select: {
     fiscalTecnico: { select: { nome: true, ramal: true, email: true } },
     fiscalAdministrativo: { select: { nome: true, ramal: true, email: true } },
@@ -139,6 +142,11 @@ export async function registrarEmissao(db: Db, ordemServico_id: string, emissao:
   await db.ordemServico.update({ where: { id: ordemServico_id }, data: {
     fiscaisEmissao: { tecnico: fiscais.fiscalTecnico, administrativo: fiscais.fiscalAdministrativo },
   } });
+}
+
+/** Evento EMITIDA/REEMITIDA e aviso à empresa, na transação que gravou a OS. */
+export async function registrarEmissao(db: Db, ordemServico_id: string, emissao: OrdemServicoEmissao) {
+  await fotografarFiscais(db, ordemServico_id);
   const resumo = await loadResumo(db, ordemServico_id);
   const prazo = formatDataHora(emissao.cienciaPrazoAte);
   const reemitida = emissao.tipo === "REEMITIDA";

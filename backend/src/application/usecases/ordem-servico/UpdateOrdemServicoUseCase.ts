@@ -91,11 +91,6 @@ export class UpdateOrdemServicoUseCase {
     if (!existing || existing.tenant_id !== user.tenant_id) {
       throw new DomainError("OrdemServico not found");
     }
-    if ((data.fiscalTecnico_id !== undefined && data.fiscalTecnico_id !== existing.fiscalTecnico_id)
-      || (data.fiscalAdministrativo_id !== undefined && data.fiscalAdministrativo_id !== existing.fiscalAdministrativo_id)) {
-      throw new DomainError("Substitua os responsáveis em Gestão → Fiscalização para registrar o motivo e o histórico.");
-    }
-
     // O número gerado pelo sistema (com sequência) não muda; o das OS antigas ainda pode ser corrigido
     const numero = existing.sequencia !== null ? existing.numero : data.numero || existing.numero;
     if (numero !== existing.numero) {
@@ -180,9 +175,9 @@ export class UpdateOrdemServicoUseCase {
       loteAnterior: existing.lote_id,
       fiscaisAnteriores: { tecnico: existing.fiscalTecnico_id, administrativo: existing.fiscalAdministrativo_id },
     });
-    // OS antiga que recebe o lote agora: o desconto dele passa a valer na OS (depois o lote não muda)
+    // OS que recebe ou troca o lote: o desconto do lote novo passa a valer na OS (o número não muda)
     const loteNovo =
-      existing.lote_id === null && ordemServicoEntity.lote_id
+      ordemServicoEntity.lote_id && ordemServicoEntity.lote_id !== existing.lote_id
         ? contrato.lotes.find((l) => l.id === ordemServicoEntity.lote_id)
         : undefined;
 
@@ -233,8 +228,25 @@ export class UpdateOrdemServicoUseCase {
       houveMudancaNoConteudo(antes, depois);
     const emitidaEm = new Date();
 
+    // Fiscal trocado na própria OS: vai para o histórico da fiscalização e da OS, como a substituição
+    const trocas = (
+      [
+        { tipo: "TECNICO", anterior_id: existing.fiscalTecnico_id, novo_id: ordemServicoEntity.fiscalTecnico_id },
+        { tipo: "ADMINISTRATIVO", anterior_id: existing.fiscalAdministrativo_id, novo_id: ordemServicoEntity.fiscalAdministrativo_id },
+      ] as const
+    ).filter((t) => t.anterior_id !== t.novo_id);
+
     return this.repository.update(ordemServicoId, {
       ...(loteNovo ? { desconto: loteNovo.desconto, aplicarDescontoNoOrcamento } : {}),
+      ...(trocas.length > 0
+        ? {
+            trocaFiscais: {
+              contrato_id: contrato.id,
+              autor: { id: user.id, nome: user.name, perfil: user.role },
+              trocas: trocas.map((t) => ({ ...t })),
+            },
+          }
+        : {}),
       ...(reemitir
         ? {
             emissao: {
