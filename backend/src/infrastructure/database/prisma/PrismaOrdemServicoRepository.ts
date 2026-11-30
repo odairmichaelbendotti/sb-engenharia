@@ -573,7 +573,9 @@ export class PrismaOrdemServicoRepository implements IOrdemServicoRepository {
         });
         if (data.emissao) await registrarEmissao(tx, id, data.emissao);
         return saved;
-      });
+        // Com o lote novo, o desconto regrava item a item do orçamento (centenas de idas ao banco):
+        // o limite padrão de 5 s não basta, como no salvamento do orçamento
+      }, { timeout: 30_000 });
 
       const executado = await sumExecutadoPorOS([id]);
       return {
