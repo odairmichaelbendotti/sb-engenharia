@@ -73,8 +73,17 @@ export type OrdemServicoPersistData = OrdemServicoDocumentFields & {
   aguardandoEmissao?: boolean | undefined;
   // Estimativa da OS planejada (total com BDI em centavos); ausente = mantém a atual
   estimativa?: { comBdi: number | null; referencia: string | null } | undefined;
-  // Desconto do lote copiado: na criação e quando a OS antiga recebe o lote na edição
+  // Desconto do lote copiado: na criação e quando a OS recebe ou troca o lote na edição
   desconto?: number | undefined;
+  // Na edição, fiscais trocados na própria OS: o repository grava o histórico da fiscalização e
+  // da OS e, na OS já emitida, atualiza os fiscais do documento
+  trocaFiscais?:
+    | {
+        contrato_id: string;
+        autor: { id: string; nome: string; perfil: string };
+        trocas: { tipo: "TECNICO" | "ADMINISTRATIVO"; anterior_id: string | null; novo_id: string | null }[];
+      }
+    | undefined;
   // Na edição, com o desconto novo: os preços do orçamento lançado só com BDI recebem esse desconto
   // (o repository refaz a conta na transação e confere que os empenhos somam o novo valor)
   aplicarDescontoNoOrcamento?: boolean | undefined;

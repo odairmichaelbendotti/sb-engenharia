@@ -245,12 +245,12 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
   const contratoDados = contratosData?.contratos.find((c) => c.id === selectedContratoId);
   const lotes = contratoDados?.lotes ?? [];
   const lote = lotes.find((l) => l.id === form.lote_id);
-  // OS antiga que recebe o lote agora: o orçamento lançado só com BDI passa a ter o desconto dele
-  // (o backend refaz os preços ao salvar), salvo com medição fechada, que trava os preços
+  // OS que recebe ou troca o lote: o orçamento lançado só com BDI passa a ter o desconto do lote
+  // novo (o backend refaz os preços ao salvar), salvo com medição fechada, que trava os preços
   const descontoNovo =
     ordemServico !== null &&
-    !ordemServico.lote_id &&
     lote !== undefined &&
+    lote.id !== ordemServico.lote_id &&
     planilha?.precoBase === "COM_BDI" &&
     lote.desconto !== planilha.desconto;
   const loteTravadoPorMedicao = descontoNovo && Boolean(planilha?.medicoes.some((m) => m.status === "FECHADA"));
@@ -318,8 +318,9 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
   // (a emissão confere) e o valor dela fica fora do emitido
   const planejada = ordemServico === null || ordemServico.aguardandoEmissao;
   const estimativaComBdi = parseCurrencyMask(form.estimativaComBdi);
-  // Desconto que a OS terá: o copiado na criação (ou o do lote que a OS antiga recebe agora)
-  const descontoOs = ordemServico && !(descontoNovo && lote) ? ordemServico.desconto : (lote?.desconto ?? 0);
+  // Desconto que a OS terá: o copiado na criação (ou o do lote que a OS recebe ou troca agora)
+  const descontoOs =
+    ordemServico && (!lote || lote.id === ordemServico.lote_id) ? ordemServico.desconto : (lote?.desconto ?? 0);
   const estimativa =
     contratoDados && estimativaComBdi > 0 ? calcularOrcamento(estimativaComBdi, contratoDados.bdi, descontoOs) : null;
   // Com orçamento e vários empenhos, o usuário reparte o valor entre eles (no do contrato, sempre)
@@ -358,7 +359,7 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
     }
   }
 
-  // O lote só é escolhido na OS nova (depois ele não muda), que ainda não tem valor
+  // Na edição, trocar o lote aplica o desconto do lote novo (o número da OS não muda)
   function handleLoteChange(loteId: string) {
     setForm((prev) => ({ ...prev, lote_id: loteId }));
   }
@@ -429,9 +430,10 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
   function validateContrato() {
     if (!isCreate && ordemServico.sequencia === null && !form.numero) return "Preencha o número da ordem de serviço";
     if (!selectedContratoId) return "Selecione o contrato da ordem de serviço";
-    if (lotes.length > 0 && isCreate && !form.lote_id) return "Selecione o lote da ordem de serviço";
+    // Na OS antiga sem lote ele continua opcional; a que já tem lote pode trocar, não ficar sem
+    if (lotes.length > 0 && (isCreate || ordemServico.lote_id) && !form.lote_id) return "Selecione o lote da ordem de serviço";
     if (loteTravadoPorMedicao) {
-      return "Esta OS já tem medição fechada com os preços sem desconto: exclua as medições fechadas antes de definir o lote";
+      return "Esta OS já tem medição fechada: exclua as medições fechadas antes de trocar o lote, porque os preços já medidos não mudam";
     }
     return null;
   }
@@ -633,10 +635,10 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
                 label="Lote"
                 required={!ordemServico}
                 hint={
-                  ordemServico?.lote_id
-                    ? "O lote de uma OS já emitida não muda."
-                    : descontoNovo && !loteTravadoPorMedicao && planilha
-                      ? `Os preços do orçamento recebem o desconto do lote: o valor da OS passa de ${formatCurrency(planilha.totais.valorOrcado)} para ${formatCurrency(valorOrcamento ?? 0)}.`
+                  descontoNovo && !loteTravadoPorMedicao && planilha
+                    ? `Os preços do orçamento recebem o desconto do lote: o valor da OS passa de ${formatCurrency(planilha.totais.valorOrcado)} para ${formatCurrency(valorOrcamento ?? 0)}.`
+                    : ordemServico?.lote_id
+                      ? "Trocar o lote aplica o desconto do lote novo à OS. O número da OS não muda."
                       : "O desconto do lote entra no cálculo do valor da OS."
                 }
               >
@@ -644,9 +646,8 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
                   icon={Tag}
                   value={form.lote_id}
                   onChange={(e) => handleLoteChange(e.target.value)}
-                  disabled={Boolean(ordemServico?.lote_id)}
                 >
-                  <option value="">Selecione o lote</option>
+                  <option value="" disabled={Boolean(ordemServico?.lote_id)}>Selecione o lote</option>
                   {lotes.map((l) => (
                     <option key={l.id} value={l.id}>
                       Lote {String(l.numero).padStart(2, "0")} – {l.nome} (desconto de {String(l.desconto).replace(".", ",")}%)
@@ -943,7 +944,7 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
             <div>
               <p className="text-xs text-text-muted">Desconto da OS</p>
               <p className="text-sm font-semibold text-text-primary tabular-nums">
-                {String(descontoNovo && lote ? lote.desconto : (ordemServico?.desconto ?? 0)).replace(".", ",")}%
+                {String(descontoOs).replace(".", ",")}%
               </p>
             </div>
             <div>
@@ -1084,7 +1085,7 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
                   name="fiscalTecnico_id"
                   value={form.fiscalTecnico_id}
                   onChange={handleChange}
-                  disabled={!selectedContratoId || !!ordemServico}
+                  disabled={!selectedContratoId}
                 >
                   <option value="">{selectedContratoId ? "Selecione o fiscal técnico" : "Selecione um contrato primeiro"}</option>
                   {fiscaisTecnicos.map((f) => (
@@ -1099,7 +1100,7 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
                   name="fiscalAdministrativo_id"
                   value={form.fiscalAdministrativo_id}
                   onChange={handleChange}
-                  disabled={!selectedContratoId || !!ordemServico}
+                  disabled={!selectedContratoId}
                 >
                   <option value="">
                     {selectedContratoId ? "Selecione o fiscal administrativo" : "Selecione um contrato primeiro"}
@@ -1118,7 +1119,12 @@ export function OrdemServicoModal({ ordemServico, handleClose, initialContratoId
                 solicite a designação em Gestão &gt; Fiscalização.
               </p>
             )}
-            {ordemServico && <p className="text-xs text-text-secondary">As substituições de fiscais são feitas em Gestão → Fiscalização, com motivo e histórico.</p>}
+            {ordemServico && (
+              <p className="text-xs text-text-secondary">
+                Trocar um fiscal aqui registra a substituição no histórico da fiscalização e da OS. Para trocar em várias
+                OS de uma vez, use Gestão → Fiscalização.
+              </p>
+            )}
             {canManageFiscalizacao && selectedContratoId && <Button variant="secondary" size="sm" icon={ShieldCheck} onClick={() => {
               handleClose(); navigate(`/fiscalizacao?contrato=${selectedContratoId}${ordemServico ? `&os=${ordemServico.id}` : ""}`);
             }}>Gerenciar fiscalização</Button>}

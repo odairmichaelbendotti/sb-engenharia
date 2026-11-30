@@ -31,6 +31,39 @@ async function contratoAtivo(db: Db, contrato_id: string, tenant_id: string) {
   return contrato;
 }
 
+export type TrocaFiscal = { tipo: Tipo; anterior_id: string | null; novo_id: string | null };
+
+/**
+ * Troca de fiscal feita na edição da própria OS: grava as mesmas duas trilhas da substituição
+ * (histórico da fiscalização e linha do tempo da OS), com vigência hoje e motivo fixo. A
+ * designação nova já foi validada (ativa, do contrato e do tipo) pelo caso de uso.
+ */
+export async function registrarTrocaFiscalNaOs(db: Db, {
+  tenant_id, contrato_id, ordemServico_id, autor, troca,
+}: {
+  tenant_id: string;
+  contrato_id: string;
+  ordemServico_id: string;
+  autor: { id: string; nome: string; perfil: string };
+  troca: TrocaFiscal;
+}) {
+  const ids = [troca.anterior_id, troca.novo_id].filter((id): id is string => id !== null);
+  const vinculos = await db.fiscalContrato.findMany({ where: { id: { in: ids } }, select: { id: true, nome: true, fiscal_id: true } });
+  const anterior = vinculos.find((v) => v.id === troca.anterior_id) ?? null;
+  const novo = vinculos.find((v) => v.id === troca.novo_id) ?? null;
+  const hoje = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const alteracao = { vigencia: new Date(`${hoje}T00:00:00.000Z`), motivo: "Alterado na edição da OS." };
+  const os = await db.ordemServico.findUniqueOrThrow({ where: { id: ordemServico_id }, select: { id: true, numero: true } });
+  const texto = `Fiscal ${troca.tipo === "TECNICO" ? "técnico" : "administrativo"}: ${anterior?.nome ?? "sem responsável"} → ${novo?.nome ?? "sem responsável"}. Vigência: ${hoje}. Motivo: ${alteracao.motivo}`;
+  await inserirEvento(db, { ordemServico_id, tipo: "COMENTARIO", texto, autor: { ...autor, empresa: null } });
+  await db.fiscalizacaoHistorico.create({ data: {
+    tenant_id, contrato_id, fiscal_id: novo?.fiscal_id ?? anterior?.fiscal_id ?? null, acao: "RESPONSAVEL_SUBSTITUIDO", ...alteracao,
+    dados: { tipo: troca.tipo, anterior_id: troca.anterior_id, novo_id: troca.novo_id, anterior: anterior?.nome ?? null,
+      novo: novo?.nome ?? null, ordens: [os], origem: "EDICAO_OS" },
+    autor_id: autor.id, autorNome: autor.nome, autorPerfil: autor.perfil,
+  } });
+}
+
 export class PrismaFiscalizacaoRepository {
   async list(tenant_id: string, user: AuthenticatedUser) {
     const [unidades, fiscais, contratos, ordens, historico, usuarios] = await Promise.all([

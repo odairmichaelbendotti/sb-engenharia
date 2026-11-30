@@ -34,7 +34,7 @@ export class OrdemServicoDocumentValidator {
     user: AuthenticatedUser;
     ordemServico: OrdemServicoEntity;
     isCreate: boolean;
-    // Lote atual da OS na edição (um lote já definido não muda)
+    // Lote atual da OS na edição (um lote já definido pode ser trocado, não retirado)
     loteAnterior?: string | null;
     fiscaisAnteriores?: { tecnico: string | null; administrativo: string | null };
   }): Promise<OrdemServicoContratoDados> {
@@ -59,8 +59,9 @@ export class OrdemServicoDocumentValidator {
         throw new DomainError("Lote not found in this contrato");
       }
     }
-    if (!isCreate && loteAnterior && ordemServico.lote_id !== loteAnterior) {
-      throw new DomainError("The lote of an ordem de serviço cannot be changed");
+    // O lote pode ser trocado na edição, mas a OS que já tem lote não volta a ficar sem
+    if (!isCreate && loteAnterior && !ordemServico.lote_id) {
+      throw new DomainError("The lote of an ordem de serviço cannot be removed");
     }
 
     this.validateFiscal(contrato, ordemServico.fiscalTecnico_id, "TECNICO", !isCreate && ordemServico.fiscalTecnico_id === fiscaisAnteriores?.tecnico);
