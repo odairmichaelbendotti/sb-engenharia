@@ -11,6 +11,7 @@ import type { GenerateMedicaoDocumentUseCase } from "../../application/usecases/
 import type { ListPainelMedicoesUseCase } from "../../application/usecases/medicao/ListPainelMedicoesUseCase.js";
 import type { RegistrarAditivoUseCase } from "../../application/usecases/medicao/RegistrarAditivoUseCase.js";
 import type { ExcluirAditivoUseCase } from "../../application/usecases/medicao/ExcluirAditivoUseCase.js";
+import type { GenerateRelatorioPlanilhaUseCase } from "../../application/usecases/medicao/GenerateRelatorioPlanilhaUseCase.js";
 import { DomainError } from "../../domain/errors/DomainError.js";
 
 function paramId(req: Request) {
@@ -49,7 +50,24 @@ export class MedicaoController {
     private listPainelMedicoes: ListPainelMedicoesUseCase,
     private registrarAditivoUseCase: RegistrarAditivoUseCase,
     private excluirAditivoUseCase: ExcluirAditivoUseCase,
+    private generateRelatorioPlanilha: GenerateRelatorioPlanilhaUseCase,
   ) {}
+
+  // Relatório da planilha da OS em PDF (?tipo=FALTA_MEDIR|MEDIDOS|SUPRIMIDOS|ORIGINAL)
+  async relatorio(req: Request, res: Response) {
+    try {
+      const { filename, content } = await this.generateRelatorioPlanilha.execute({
+        ordemServicoId: paramId(req),
+        tipo: req.query.tipo,
+        user: req.user,
+      });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+      res.status(200).send(content);
+    } catch (error) {
+      return handleError(res, error);
+    }
+  }
 
   async registrarAditivo(req: Request, res: Response) {
     try {

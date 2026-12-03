@@ -14,6 +14,8 @@ import { GenerateMedicaoDocumentUseCase } from "../../application/usecases/medic
 import { ListPainelMedicoesUseCase } from "../../application/usecases/medicao/ListPainelMedicoesUseCase.js";
 import { RegistrarAditivoUseCase } from "../../application/usecases/medicao/RegistrarAditivoUseCase.js";
 import { ExcluirAditivoUseCase } from "../../application/usecases/medicao/ExcluirAditivoUseCase.js";
+import { GenerateRelatorioPlanilhaUseCase } from "../../application/usecases/medicao/GenerateRelatorioPlanilhaUseCase.js";
+import { PuppeteerRelatorioPlanilhaGenerator } from "../../infrastructure/pdf/PuppeteerRelatorioPlanilhaGenerator.js";
 import { VerificarBloqueioCienciaUseCase } from "../../application/usecases/ordem-servico-tramitacao/VerificarBloqueioCienciaUseCase.js";
 import { MedicaoController } from "../controllers/MedicaoController.js";
 import { AuthMiddleware } from "../middleware/AuthMiddleware.js";
@@ -42,6 +44,7 @@ const controller = new MedicaoController(
   new ListPainelMedicoesUseCase(repository),
   new RegistrarAditivoUseCase(repository, empenhoRepository),
   new ExcluirAditivoUseCase(repository, empenhoRepository),
+  new GenerateRelatorioPlanilhaUseCase(repository, new PuppeteerRelatorioPlanilhaGenerator()),
 );
 
 const token = new TokenGenerator();
@@ -134,6 +137,15 @@ MedicaoRoutes.post(
   authMiddleware.handle,
   requireDomainAccess.handle("engenharia", "edit"),
   (req, res) => controller.reabrir(req, res),
+);
+
+// Relatórios da planilha da OS em PDF (falta medir, medidos, suprimidos, OS original)
+MedicaoRoutes.get(
+  "/ordem-servico/:id/relatorio",
+  authMiddleware.handle,
+  requireDomainAccess.handle("engenharia", "view"),
+  requireCienciaEmDia.handle,
+  (req, res) => controller.relatorio(req, res),
 );
 
 // Boletim de medição em PDF

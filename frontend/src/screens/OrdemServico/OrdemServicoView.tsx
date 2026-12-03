@@ -30,6 +30,7 @@ import {
   MapPinned,
 } from "lucide-react";
 import { toast } from "sonner";
+import { RelatorioPlanilhaDialog } from "../Medicoes/RelatorioPlanilhaDialog";
 import type { OrdemServico, OrdemServicoObra, OrdemServicoUrgencia } from "../../../types/ordem-servico";
 import { formatCurrency, formatDate, formatDateOnly } from "../../utils/format-currency";
 import { downloadBlob, toFilename } from "../../utils/download-file";
@@ -526,10 +527,18 @@ export function OrdemServicoView({
   const fetchOrdensServico = useOrdensServico((s) => s.fetchOrdensServico);
   const fetchOrdemServicoDocument = useOrdensServico((s) => s.fetchOrdemServicoDocument);
   const fetchPendencias = useTramitacao((s) => s.fetchPendencias);
-  const { canEditAdministrativo, canViewAdministrativo, canDarCienciaOrdemServico, isEmpresaRestricted, canManageFiscalizacao } = usePermission();
+  const {
+    canEditAdministrativo,
+    canViewAdministrativo,
+    canViewEngenharia,
+    canDarCienciaOrdemServico,
+    isEmpresaRestricted,
+    canManageFiscalizacao,
+  } = usePermission();
   const navigate = useNavigate();
   const { linkTo } = useViewerNav();
   const [generating, setGenerating] = useState(false);
+  const [relatorios, setRelatorios] = useState(false);
 
   if (!ordemServico) return <ViewFrame {...frame} size="xl" loading={loading} notFound={!loading} />;
 
@@ -601,6 +610,24 @@ export function OrdemServicoView({
           >
             <span className="hidden sm:inline">Baixar PDF</span>
           </Button>
+          {ordemServico.temOrcamento && canViewEngenharia && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={FileText}
+              onClick={() => setRelatorios(true)}
+              title="Relatórios da planilha em PDF: falta medir, medidos, suprimidos, OS original"
+            >
+              <span className="hidden sm:inline">Relatórios</span>
+            </Button>
+          )}
+          {relatorios && (
+            <RelatorioPlanilhaDialog
+              ordemServicoId={ordemServico.id}
+              numero={ordemServico.numero}
+              onClose={() => setRelatorios(false)}
+            />
+          )}
         </>
       }
     >

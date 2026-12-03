@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Eye, FileDown, Hotel, ListChecks, Loader2, Ruler, type LucideIcon } from "lucide-react";
+import { Eye, FileDown, FileText, Hotel, ListChecks, Loader2, Ruler, type LucideIcon } from "lucide-react";
 import { useNavigate } from "../../navigation";
+import { RelatorioPlanilhaDialog } from "./RelatorioPlanilhaDialog";
 import { toast } from "sonner";
 import type { PainelMedicaoItem } from "../../../types/medicao";
 import { useMedicoes } from "../../store/medicoes";
@@ -50,6 +51,8 @@ export function MedicoesTable({ items, isLoading }: MedicoesTableProps) {
   const openViewer = useEntityViewer((s) => s.open);
   const fetchMedicaoDocument = useMedicoes((s) => s.fetchMedicaoDocument);
   const [page, setPage] = useState(1);
+  // OS cujo relatório da planilha está sendo escolhido
+  const [relatorio, setRelatorio] = useState<{ id: string; numero: string } | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -211,6 +214,12 @@ export function MedicoesTable({ items, isLoading }: MedicoesTableProps) {
                         onClick: () => void baixarUltima(item),
                         hidden: !item.ultimaFechada,
                       },
+                      {
+                        label: "Relatórios (PDF)",
+                        icon: FileText,
+                        onClick: () => setRelatorio({ id: item.id, numero: item.numero }),
+                        hidden: item.itens === 0,
+                      },
                     ]}
                   />
                 </Td>
@@ -243,6 +252,13 @@ export function MedicoesTable({ items, isLoading }: MedicoesTableProps) {
         itemLabel="ordens de serviço"
         onPageChange={setPage}
       />
+      {relatorio && (
+        <RelatorioPlanilhaDialog
+          ordemServicoId={relatorio.id}
+          numero={relatorio.numero}
+          onClose={() => setRelatorio(null)}
+        />
+      )}
     </div>
   );
 }

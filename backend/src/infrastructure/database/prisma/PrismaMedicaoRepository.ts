@@ -44,6 +44,7 @@ import type {
   NotaFiscalDaMedicao,
   PainelOsRow,
   PlanilhaOs,
+  RelatorioPlanilhaData,
 } from "../../../domain/repositories/IMedicaoRepository.js";
 import { Prisma } from "../../../generated/prisma/client.js";
 import type { TransactionClient } from "../../../generated/prisma/internal/prismaNamespace.js";
@@ -961,6 +962,41 @@ export class PrismaMedicaoRepository implements IMedicaoRepository {
       };
     } catch (error) {
       rethrow(error, "Error getting medição document data");
+    }
+  }
+
+  async getRelatorioData(ordemServico_id: string): Promise<RelatorioPlanilhaData | null> {
+    try {
+      const os = await prisma.ordemServico.findUnique({
+        where: { id: ordemServico_id },
+        select: {
+          id: true,
+          numero: true,
+          tenant_id: true,
+          descricaoProblema: true,
+          obra: { select: { nome: true, identificacaoPatrimonial: true, idPatrimonialCompleto: true, apelido: true } },
+          lote: { select: { numero: true, nome: true } },
+          tenant: { select: { city: true } },
+          empenho: {
+            select: {
+              contrato: {
+                select: { identificador: true, ePag: true, company_id: true, company: { select: { name: true, cnpj: true } } },
+              },
+            },
+          },
+        },
+      });
+      if (!os) return null;
+      return {
+        planilha: await loadPlanilha(prisma, os.id),
+        ordemServico: { id: os.id, numero: os.numero, tenant_id: os.tenant_id, descricao: os.descricaoProblema },
+        contrato: os.empenho.contrato,
+        obra: os.obra,
+        lote: os.lote,
+        tenant: os.tenant,
+      };
+    } catch (error) {
+      rethrow(error, "Error getting the budget report data");
     }
   }
 }

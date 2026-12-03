@@ -18,6 +18,7 @@ import {
   Unlink,
   type LucideIcon,
   FilePlus2,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { OrdemServico } from "../../../types/ordem-servico";
@@ -42,6 +43,7 @@ import {
 } from "../../components/ui";
 import { OrcamentoTag } from "./OrcamentoTag";
 import { abrirOrcamento } from "./orcamento-link";
+import { RelatorioPlanilhaDialog } from "../Medicoes/RelatorioPlanilhaDialog";
 import { FinalizeOrdemServicoDialog } from "./FinalizeOrdemServico";
 import { AtivarOrdemServicoButton, AtivarOrdemServicoDialog } from "./AtivarOrdemServico";
 import { UnlinkObraDialog } from "./UnlinkObraDialog";
@@ -93,6 +95,7 @@ export function OrdemServicoList({ ordensServico, isLoading = false, onView, onE
   const [page, setPage] = useState(1);
   const [finalizing, setFinalizing] = useState<OrdemServico | null>(null);
   const [ativando, setAtivando] = useState<OrdemServico | null>(null);
+  const [relatorio, setRelatorio] = useState<OrdemServico | null>(null);
   const [unlinking, setUnlinking] = useState<OrdemServico | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(ordensServico.length / ITEMS_PER_PAGE));
@@ -229,6 +232,12 @@ export function OrdemServicoList({ ordensServico, isLoading = false, onView, onE
                       },
                       { label: "Baixar PDF", icon: FileDown, onClick: () => void downloadPdf(os) },
                       {
+                        label: "Relatórios da planilha",
+                        icon: FileText,
+                        onClick: () => setRelatorio(os),
+                        hidden: !os.temOrcamento || !canViewEngenharia,
+                      },
+                      {
                         label: "Finalizar OS",
                         icon: CheckCircle2,
                         onClick: () => setFinalizing(os),
@@ -287,6 +296,13 @@ export function OrdemServicoList({ ordensServico, isLoading = false, onView, onE
 
       {finalizing && <FinalizeOrdemServicoDialog ordemServico={finalizing} open onClose={() => setFinalizing(null)} />}
       {ativando && <AtivarOrdemServicoDialog ordemServico={ativando} onClose={() => setAtivando(null)} />}
+      {relatorio && (
+        <RelatorioPlanilhaDialog
+          ordemServicoId={relatorio.id}
+          numero={relatorio.numero}
+          onClose={() => setRelatorio(null)}
+        />
+      )}
       {unlinking && <UnlinkObraDialog ordemServico={unlinking} onClose={() => setUnlinking(null)} />}
     </div>
   );
