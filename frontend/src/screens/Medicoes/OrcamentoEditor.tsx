@@ -54,6 +54,8 @@ type ItemForm = {
   original: { quantidade: string; preco: string; suprimida: number } | null;
   // Soma das medições fechadas: trava preço e unidade e é o mínimo da quantidade efetiva
   medido: number;
+  // Quantidade no rascunho aberto: a supressão nova também não pode invadir
+  rascunho: number;
   // Supressão (decimal): parte da quantidade que sai do contrato; 0 = nenhuma
   suprimida: number;
 };
@@ -83,6 +85,7 @@ function toForm(item: OrcamentoItem, key: number): ItemForm {
       suprimida: item.quantidadeSuprimida,
     },
     medido: item.medido,
+    rascunho: item.rascunho,
     suprimida: item.quantidadeSuprimida,
   };
 }
@@ -128,6 +131,7 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
     total: null,
     original: null,
     medido: 0,
+    rascunho: 0,
     suprimida: 0,
     ...patch,
   });
@@ -309,6 +313,18 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
           key: l.key,
           campo: "quantidade",
           texto: `${pos}: com a supressão de ${formatQuantidade(l.suprimida)} ${l.unidade}, sobra menos do que já foi medido (${formatQuantidade(l.medido)}).`,
+        };
+      }
+      // Espelha o backend: supressão que aumentou conta também o rascunho aberto
+      if (
+        l.rascunho > 0 &&
+        l.suprimida > (l.original?.suprimida ?? 0) &&
+        quantidade - l.suprimida < l.medido + l.rascunho - 1e-9
+      ) {
+        return {
+          key: l.key,
+          campo: "quantidade",
+          texto: `${pos}: com a supressão de ${formatQuantidade(l.suprimida)} ${l.unidade}, sobra menos do que já foi medido (${formatQuantidade(l.medido)}) mais o lançado no rascunho (${formatQuantidade(l.rascunho)}).`,
         };
       }
       if (!l.preco) return { key: l.key, campo: "preco", texto: `${pos}: informe o preço com BDI.` };
@@ -936,6 +952,8 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
                     quantidade: parseQuantidade(l.quantidade) ?? 0,
                     suprimida: l.suprimida,
                     medido: l.medido,
+                    rascunho: l.rascunho,
+                    suprimidaAntes: l.original?.suprimida ?? 0,
                     preco: precoEfetivo(l),
                   },
                 ]

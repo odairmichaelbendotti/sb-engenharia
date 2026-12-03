@@ -34,6 +34,10 @@ export type ItemSupressao = {
   suprimida: number;
   // Soma das medições fechadas: a supressão não pode alcançar
   medido: number;
+  // Quantidade no rascunho aberto: conta junto quando a supressão aumenta
+  rascunho: number;
+  // Supressão gravada; aumentar a partir dela respeita o rascunho
+  suprimidaAntes: number;
   preco: number;
 };
 
@@ -58,14 +62,23 @@ export function SupressoesDialog({ itens, onClose, onApply }: SupressoesDialogPr
   const etapas = useEtapasRecolhidas(busca !== "");
 
   const suprimida = (i: ItemSupressao) => parseQuantidade(valores[i.key] ?? "") ?? 0;
+  // O que já foi lançado e a supressão não pode alcançar: fechadas, mais o rascunho quando ela aumenta
+  const ocupado = (i: ItemSupressao, s: number) => i.medido + (s > i.suprimidaAntes ? i.rascunho : 0);
   const problema = (i: ItemSupressao) => {
     const s = suprimida(i);
     if (s > i.quantidade) return `até ${formatQuantidade(i.quantidade)} ${i.unidade}`;
-    if (i.medido > 0 && i.quantidade - s < i.medido - 1e-9) {
-      return `já medidos ${formatQuantidade(i.medido)}: máx. ${formatQuantidade(i.quantidade - i.medido)}`;
+    const limite = ocupado(i, s);
+    if (limite > 0 && i.quantidade - s < limite - 1e-9) {
+      const lancado =
+        limite > i.medido
+          ? `já medidos ${formatQuantidade(i.medido)} + rascunho ${formatQuantidade(i.rascunho)}`
+          : `já medidos ${formatQuantidade(i.medido)}`;
+      return `${lancado}: máx. ${formatQuantidade(Math.max(i.suprimidaAntes, arredondaQtd(i.quantidade - limite)))}`;
     }
     return null;
   };
+  // "Suprimir o restante": tudo o que não foi medido nem está no rascunho
+  const restante = (i: ItemSupressao) => Math.max(i.suprimidaAntes, arredondaQtd(i.quantidade - i.medido - i.rascunho));
   const comProblema = itens.filter((i) => problema(i) !== null);
   const suprimidos = itens.filter((i) => suprimida(i) > 0);
   const valorSuprimido = suprimidos.reduce((acc, i) => acc + valorItem(suprimida(i), i.preco), 0);
@@ -157,10 +170,10 @@ export function SupressoesDialog({ itens, onClose, onApply }: SupressoesDialogPr
                                     className="mt-0.5 text-[11px] text-text-muted whitespace-nowrap cursor-pointer hover:underline"
                                     title="Suprimir todo o restante do item"
                                     onClick={() =>
-                                      setValores((prev) => ({ ...prev, [i.key]: toDecimalInput(i.quantidade - i.medido) }))
+                                      setValores((prev) => ({ ...prev, [i.key]: toDecimalInput(restante(i)) }))
                                     }
                                   >
-                                    {i.medido > 0 ? "suprimir o não medido" : "suprimir tudo"}
+                                    {i.medido + i.rascunho > 0 ? "suprimir o não medido" : "suprimir tudo"}
                                   </button>
                                 )}
                               </div>
