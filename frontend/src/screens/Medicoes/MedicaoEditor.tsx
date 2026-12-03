@@ -36,7 +36,7 @@ import { medicaoTitulo, toDateInput } from "../OrdemServico/medicao-display";
 import { StickyFooter } from "./Workspace";
 import { matchesItemSearch } from "./medicao-progress";
 import { contagemItens, gruposPorEtapa, SEM_ETAPA, temEtapas, useEtapasRecolhidas } from "./etapas";
-import { SupressaoNota, SuprimidoPill } from "./supressao";
+import { AcrescimoNota, SupressaoNota, SuprimidoPill } from "./supressao";
 import { MedicaoItemFilters } from "./MedicaoItemFilters";
 import { correspondeFiltroMedicao, saldoAposMedicao, type FiltroMedicao } from "./medicao-filters";
 
@@ -53,6 +53,7 @@ type Linha = {
   // Quantidade efetiva (contratada − suprimida)
   orcado: number;
   suprimido: number;
+  acrescido: number;
   // Total do item (o ajustado, quando há): o item medido por inteiro vale isso
   valorOrcado: number;
   anterior: number;
@@ -117,6 +118,7 @@ export function MedicaoEditor({ planilha, detalhe, onSaved, onDelete, onPdf, bai
         precoUnitario: l.precoUnitario,
         orcado: l.orcado,
         suprimido: l.suprimido ?? 0,
+        acrescido: l.acrescido ?? 0,
         valorOrcado: l.valorOrcado,
         anterior: l.anterior,
         maximo: Math.max(0, arredondaQtd(l.orcado - l.anterior)),
@@ -131,6 +133,7 @@ export function MedicaoEditor({ planilha, detalhe, onSaved, onDelete, onPdf, bai
       precoUnitario: i.precoUnitario,
       orcado: quantidadeEfetiva(i),
       suprimido: i.quantidadeSuprimida,
+      acrescido: i.quantidadeAcrescida,
       valorOrcado: i.valorTotal,
       anterior: i.medido,
       maximo: Math.max(0, i.saldo),
@@ -370,6 +373,7 @@ export function MedicaoEditor({ planilha, detalhe, onSaved, onDelete, onPdf, bai
                   <div>
                     <p className="text-sm font-medium text-text-primary break-words">{l.descricao}</p>
                     <p className="text-xs text-text-muted mt-1">{[l.codigo, `${formatCurrency(l.precoUnitario)}/${l.unidade}`].filter(Boolean).join(" · ")}</p>
+                    <AcrescimoNota acrescido={l.acrescido} unidade={l.unidade} />
                     <SupressaoNota suprimido={l.suprimido} unidade={l.unidade} />
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs text-text-secondary">
@@ -508,6 +512,7 @@ function LinhaEditor({ l, quantidade, esta, valorEsta, onChange, onFocus, onLeav
       </Td>
       <Td className="hidden md:table-cell">
         {formatQuantidade(l.orcado)} {l.unidade}
+        <AcrescimoNota acrescido={l.acrescido} />
         <SupressaoNota suprimido={l.suprimido} />
       </Td>
       <Td className="hidden lg:table-cell">{formatQuantidade(l.anterior)}</Td>

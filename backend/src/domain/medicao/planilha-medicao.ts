@@ -30,6 +30,8 @@ export type PlanilhaMedicao = {
     orcado: number;
     // Supressão; ausente nas planilhas gravadas antes dela existir (= 0)
     suprimido?: number;
+    // Acréscimos de aditivos; ausente nas planilhas gravadas antes deles (= 0)
+    acrescido?: number;
     precoUnitario: number;
     // Total ajustado; ausente nas planilhas gravadas antes dele existir (= quantidade × preço)
     valorTotal?: number | null;
@@ -64,6 +66,7 @@ export function buildPlanilhaMedicao({
         unidade: item.unidade,
         orcado: item.quantidade,
         suprimido: item.quantidadeSuprimida ?? 0,
+        acrescido: item.quantidadeAcrescida ?? 0,
         precoUnitario: item.precoUnitario,
         valorTotal: item.valorTotal,
         anterior: anterior.get(item.id) ?? 0,
@@ -108,6 +111,7 @@ export function parsePlanilhaMedicao(json: unknown): PlanilhaMedicao | null {
       ...i,
       orcado: i.orcado * FATOR_VERSAO_1,
       ...(i.suprimido !== undefined ? { suprimido: i.suprimido * FATOR_VERSAO_1 } : {}),
+      ...(i.acrescido !== undefined ? { acrescido: i.acrescido * FATOR_VERSAO_1 } : {}),
       anterior: i.anterior * FATOR_VERSAO_1,
       esta: i.esta * FATOR_VERSAO_1,
     })),
@@ -134,6 +138,7 @@ export function calcularPlanilhaMedicao(planilha: PlanilhaMedicao): {
     unidade: i.unidade,
     quantidade: i.orcado,
     quantidadeSuprimida: i.suprimido ?? 0,
+    quantidadeAcrescida: i.acrescido ?? 0,
     precoUnitario: i.precoUnitario,
     valorTotal: i.valorTotal ?? null,
   }));

@@ -1,13 +1,28 @@
 import { DomainError } from "../../../domain/errors/DomainError.js";
+import { randomUUID } from "node:crypto";
 import {
+  totaisOrcamento,
   validateMedicaoNoEmpenhado,
   validateMedicaoQuantidades,
   validateOrcamentoChange,
   type EscopoOrcamento,
+  type ItemAditivoInfo,
   type OrcamentoItemInput,
   type PrecoBase,
   type RegraDesconto,
 } from "../../../domain/medicao/medicao-calc.js";
+import {
+  ADITIVO_LINHA_TIPOS,
+  aplicarAditivo,
+  comAcrescimos,
+  reverterAditivo,
+  validateAditivoContraMedido,
+  validateAditivoItens,
+  validateEdicaoAditivos,
+  valoresDoAditivo,
+  type AditivoItensInput,
+  type AditivoLinhaTipo,
+} from "../../../domain/medicao/aditivo.js";
 import { itemComQtd, medicaoComQtd } from "./quantidade-db.js";
 import { somarQuantidades } from "../../../domain/medicao/medicao-resumo.js";
 import {
@@ -17,6 +32,9 @@ import {
   type ItemPlanilhaCompleto,
 } from "../../../domain/medicao/planilha-medicao.js";
 import type {
+  AditivoDadosInput,
+  AditivoEfeitosOs,
+  AditivoRegistro,
   IMedicaoRepository,
   MedicaoAutor,
   MedicaoDadosInput,
@@ -43,10 +61,60 @@ const ITEM_SELECT = {
   unidade: true,
   quantidade: true,
   quantidadeSuprimida: true,
+  quantidadeAcrescida: true,
   precoUnitario: true,
   valorTotal: true,
   precoReferencia: true,
+  aditivo: { select: { numero: true } },
+  aditivoLinhas: { select: { tipo: true, quantidade: true } },
 } as const;
+
+type ItemRow = {
+  quantidade: bigint;
+  quantidadeSuprimida: bigint;
+  quantidadeAcrescida: bigint;
+  aditivo: { numero: number } | null;
+  aditivoLinhas: { tipo: AditivoLinhaTipo; quantidade: bigint }[];
+};
+
+// Item gravado → item da planilha: quantidades em number e o que os aditivos fizeram nele
+function itemDaPlanilha<T extends ItemRow>(row: T) {
+  const { aditivo, aditivoLinhas, ...item } = row;
+  const base = itemComQtd(item);
+  if (!aditivo && aditivoLinhas.length === 0) return base;
+  const info: ItemAditivoInfo = {
+    incluidoPor: aditivo?.numero ?? null,
+    suprimido: aditivoLinhas.filter((l) => l.tipo === "SUPRESSAO").reduce((acc, l) => acc + Number(l.quantidade), 0),
+    temLinhas: aditivoLinhas.length > 0,
+  };
+  return { ...base, aditivo: info };
+}
+
+const ADITIVO_SELECT = {
+  id: true,
+  numero: true,
+  dataAssinatura: true,
+  documento: true,
+  observacao: true,
+  prazoAcrescidoDias: true,
+  valorAcrescido: true,
+  valorSuprimido: true,
+  vinculosAntes: true,
+  autorNome: true,
+  createdAt: true,
+  linhas: { select: { item_id: true, tipo: true, quantidade: true } },
+} as const;
+
+function parseVinculos(json: unknown): { empenho_id: string; valor: number }[] | null {
+  if (!Array.isArray(json)) return null;
+  const vinculos = json.flatMap((v) => {
+    const item = (v ?? {}) as Record<string, unknown>;
+    return typeof item.empenho_id === "string" && typeof item.valor === "number"
+      ? [{ empenho_id: item.empenho_id, valor: item.valor }]
+      : [];
+  });
+  return vinculos.length === json.length ? vinculos : null;
+}
 
 const MEDICAO_SELECT = {
   id: true,
@@ -86,7 +154,72 @@ async function loadPlanilha(tx: TransactionClient | typeof prisma, ordemServico_
     tx.ordemServicoItem.findMany({ where: { ordemServico_id }, orderBy: { ordem: "asc" }, select: ITEM_SELECT }),
     tx.medicao.findMany({ where: { ordemServico_id }, orderBy: { numero: "asc" }, select: MEDICAO_SELECT }),
   ]);
-  return { itens: itens.map(itemComQtd), medicoes: medicoes.map(medicaoComQtd) };
+  return { itens: itens.map(itemDaPlanilha), medicoes: medicoes.map(medicaoComQtd) };
+}
+
+function somaRascunho(medicoes: MedicaoResumo[]): Map<string, number> {
+  return somarQuantidades(medicoes.filter((m) => m.status === "RASCUNHO"));
+}
+
+/**
+ * Grava nos itens existentes o que o aditivo mudou (acréscimo, supressão e o total ajustado que a
+ * supressão derruba); os demais campos do item não mudam por aditivo.
+ */
+async function gravarMudancasDoAditivo(
+  tx: TransactionClient,
+  atuais: PlanilhaOs["itens"],
+  novos: OrcamentoItemInput[],
+  now: Date,
+) {
+  const porId = new Map(atuais.map((i) => [i.id, i]));
+  for (const novo of novos) {
+    const atual = novo.id ? porId.get(novo.id) : undefined;
+    if (!atual) continue;
+    const data = {
+      quantidadeAcrescida: novo.quantidadeAcrescida ?? 0,
+      quantidadeSuprimida: novo.quantidadeSuprimida,
+      valorTotal: novo.valorTotal,
+    };
+    if (
+      data.quantidadeAcrescida !== (atual.quantidadeAcrescida ?? 0) ||
+      data.quantidadeSuprimida !== (atual.quantidadeSuprimida ?? 0) ||
+      data.valorTotal !== atual.valorTotal
+    ) {
+      await tx.ordemServicoItem.update({ where: { id: atual.id }, data: { ...data, updatedAt: now } });
+    }
+  }
+}
+
+/** Valor, empenhos, prazo e reemissão da OS depois do aditivo (registrar ou excluir). */
+async function gravarEfeitosNaOs(
+  tx: TransactionClient,
+  ordemServico_id: string,
+  novos: OrcamentoItemInput[],
+  efeitos: AditivoEfeitosOs,
+  now: Date,
+) {
+  // O orçamento pode ter mudado entre a leitura do caso de uso e a transação
+  const { valorOs } = totaisOrcamento({ itens: novos, precoBase: "COM_BDI", desconto: efeitos.desconto, regra: efeitos.regra });
+  if (valorOs !== efeitos.valorOrcado) {
+    throw new DomainError("The budget changed in the meantime; reload the page and try again");
+  }
+  for (const vinculo of efeitos.empenhos) {
+    await tx.ordemServicoEmpenho.update({
+      where: { ordemServico_id_empenho_id: { ordemServico_id, empenho_id: vinculo.empenho_id } },
+      data: { valor: vinculo.valor },
+    });
+  }
+  await tx.ordemServico.update({
+    where: { id: ordemServico_id },
+    data: {
+      totalComBdi: efeitos.totalComBdi,
+      valor: efeitos.empenhos.reduce((acc, v) => acc + v.valor, 0),
+      ...(efeitos.prazo ? efeitos.prazo : {}),
+      ...(efeitos.emissao ? colunasEmissao(efeitos.emissao) : {}),
+      updatedAt: now,
+    },
+  });
+  if (efeitos.emissao) await registrarEmissao(tx, ordemServico_id, efeitos.emissao);
 }
 
 /** Soma por item das medições fechadas, opcionalmente só as de número menor que `antesDe`. */
@@ -164,6 +297,7 @@ export class PrismaMedicaoRepository implements IMedicaoRepository {
           cienciaDispensada: true,
           dataInicio: true,
           dataPrevisaoTermino: true,
+          prazoDias: true,
           obra: { select: { id: true, nome: true } },
           empenhos: {
             orderBy: { createdAt: "asc" },
@@ -238,7 +372,7 @@ export class PrismaMedicaoRepository implements IMedicaoRepository {
         }),
         prisma.medicao.findMany({ where, orderBy: { numero: "asc" }, select: MEDICAO_SELECT }),
       ]);
-      for (const { ordemServico_id, ...item } of itens) planilhas.get(ordemServico_id)?.itens.push(itemComQtd(item));
+      for (const { ordemServico_id, ...item } of itens) planilhas.get(ordemServico_id)?.itens.push(itemDaPlanilha(item));
       for (const medicao of medicoes) planilhas.get(medicao.ordemServico_id)?.medicoes.push(medicaoComQtd(medicao));
       return planilhas;
     } catch (error) {
@@ -353,11 +487,14 @@ export class PrismaMedicaoRepository implements IMedicaoRepository {
       await prisma.$transaction(async (tx) => {
         await travarOs(tx, ordemServico_id);
         const planilha = await loadPlanilha(tx, ordemServico_id);
+        // Acréscimos sempre os gravados (o editor não os muda) e o que os aditivos fizeram fica
+        const novosItens = comAcrescimos(planilha.itens, itens);
+        validateEdicaoAditivos({ atuais: planilha.itens, novos: novosItens });
         validateOrcamentoChange({
           atuais: planilha.itens,
-          novos: itens,
+          novos: novosItens,
           medidoFechado: somaFechadas(planilha.medicoes),
-          rascunho: somarQuantidades(planilha.medicoes.filter((m) => m.status === "RASCUNHO")),
+          rascunho: somaRascunho(planilha.medicoes),
         });
 
         // Itens que saem levam as linhas do rascunho em cascata (os de medição fechada já foram barrados)
@@ -428,6 +565,167 @@ export class PrismaMedicaoRepository implements IMedicaoRepository {
       }, { timeout: 30_000 });
     } catch (error) {
       rethrow(error, "Error saving the budget");
+    }
+  }
+
+  async listAditivos(ordemServico_id: string): Promise<AditivoRegistro[]> {
+    try {
+      const rows = await prisma.ordemServicoAditivo.findMany({
+        where: { ordemServico_id },
+        orderBy: { numero: "asc" },
+        select: ADITIVO_SELECT,
+      });
+      return rows.map(({ linhas, vinculosAntes, ...aditivo }) => ({
+        ...aditivo,
+        vinculosAntes: parseVinculos(vinculosAntes),
+        linhas: linhas.map((l) => ({ item_id: l.item_id, tipo: l.tipo, quantidade: Number(l.quantidade) })),
+      }));
+    } catch (error) {
+      rethrow(error, "Error listing aditivos");
+    }
+  }
+
+  async registrarAditivo({
+    ordemServico_id,
+    dados,
+    itens,
+    vinculosAntes,
+    efeitos,
+    autor,
+  }: {
+    ordemServico_id: string;
+    dados: AditivoDadosInput;
+    itens: AditivoItensInput;
+    vinculosAntes: { empenho_id: string; valor: number }[];
+    efeitos: AditivoEfeitosOs;
+    autor: MedicaoAutor;
+  }): Promise<number> {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          await travarOs(tx, ordemServico_id);
+          const planilha = await loadPlanilha(tx, ordemServico_id);
+          validateAditivoItens({ itens: planilha.itens, aditivo: itens, prazoAcrescidoDias: dados.prazoAcrescidoDias });
+          const aplicado = aplicarAditivo({ itens: planilha.itens, aditivo: itens, desconto: efeitos.desconto, regra: efeitos.regra });
+          validateAditivoContraMedido({
+            atuais: planilha.itens,
+            aplicado,
+            medidoFechado: somaFechadas(planilha.medicoes),
+            rascunho: somaRascunho(planilha.medicoes),
+          });
+
+          const ultimo = await tx.ordemServicoAditivo.aggregate({ where: { ordemServico_id }, _max: { numero: true } });
+          const numero = (ultimo._max.numero ?? 0) + 1;
+          const aditivo_id = randomUUID();
+          const now = new Date();
+          await tx.ordemServicoAditivo.create({
+            data: {
+              id: aditivo_id,
+              ordemServico_id,
+              numero,
+              dataAssinatura: dados.dataAssinatura,
+              documento: dados.documento,
+              observacao: dados.observacao,
+              prazoAcrescidoDias: dados.prazoAcrescidoDias,
+              ...valoresDoAditivo({ antes: planilha.itens, depois: aplicado.itens, linhas: aplicado.linhas }),
+              vinculosAntes,
+              autor_id: autor.id,
+              autorNome: autor.nome,
+            },
+          });
+
+          await gravarMudancasDoAditivo(tx, planilha.itens, aplicado.itens, now);
+          const atuais = new Set(planilha.itens.map((i) => i.id));
+          const incluidos = aplicado.itens.filter((i) => i.id && !atuais.has(i.id));
+          if (incluidos.length > 0) {
+            await tx.ordemServicoItem.createMany({
+              data: incluidos.map((item, index) => ({
+                id: item.id!,
+                ordem: planilha.itens.length + index + 1,
+                codigo: item.codigo,
+                descricao: item.descricao,
+                etapa: item.etapa,
+                unidade: item.unidade,
+                quantidade: item.quantidade,
+                quantidadeSuprimida: 0,
+                quantidadeAcrescida: 0,
+                precoUnitario: item.precoUnitario,
+                valorTotal: item.valorTotal,
+                precoReferencia: item.precoReferencia,
+                aditivo_id,
+                ordemServico_id,
+              })),
+            });
+          }
+          if (aplicado.linhas.length > 0) {
+            await tx.ordemServicoAditivoItem.createMany({
+              data: aplicado.linhas.map((l) => ({ aditivo_id, item_id: l.item_id, tipo: l.tipo, quantidade: l.quantidade })),
+            });
+          }
+          await gravarEfeitosNaOs(tx, ordemServico_id, aplicado.itens, efeitos, now);
+          return numero;
+        },
+        { timeout: 30_000 },
+      );
+    } catch (error) {
+      rethrow(error, "Error registering the aditivo");
+    }
+  }
+
+  async excluirAditivo({
+    ordemServico_id,
+    aditivo_id,
+    efeitos,
+  }: {
+    ordemServico_id: string;
+    aditivo_id: string;
+    efeitos: AditivoEfeitosOs;
+  }): Promise<void> {
+    try {
+      await prisma.$transaction(
+        async (tx) => {
+          await travarOs(tx, ordemServico_id);
+          const aditivos = await tx.ordemServicoAditivo.findMany({
+            where: { ordemServico_id },
+            orderBy: { numero: "asc" },
+            select: { id: true, linhas: { select: { item_id: true, tipo: true, quantidade: true } } },
+          });
+          const ultimo = aditivos.at(-1);
+          if (!ultimo || ultimo.id !== aditivo_id) throw new DomainError("Only the last aditivo can be deleted");
+          const linhas = ultimo.linhas
+            .filter((l) => ADITIVO_LINHA_TIPOS.includes(l.tipo))
+            .map((l) => ({ item_id: l.item_id, tipo: l.tipo, quantidade: Number(l.quantidade) }));
+
+          const planilha = await loadPlanilha(tx, ordemServico_id);
+          const revertidos = reverterAditivo({ itens: planilha.itens, linhas, desconto: efeitos.desconto, regra: efeitos.regra });
+          validateOrcamentoChange({
+            atuais: planilha.itens,
+            novos: revertidos,
+            medidoFechado: somaFechadas(planilha.medicoes),
+          });
+
+          const now = new Date();
+          await gravarMudancasDoAditivo(tx, planilha.itens, revertidos, now);
+          // Os itens incluídos saem com o aditivo (as linhas de rascunho deles vão junto)
+          await tx.ordemServicoItem.deleteMany({ where: { aditivo_id } });
+          await tx.ordemServicoAditivo.delete({ where: { id: aditivo_id } });
+          // Mantém a numeração da planilha seguida depois de tirar os incluídos
+          const restantes = await tx.ordemServicoItem.findMany({
+            where: { ordemServico_id },
+            orderBy: { ordem: "asc" },
+            select: { id: true, ordem: true },
+          });
+          for (const [index, item] of restantes.entries()) {
+            if (item.ordem !== index + 1) {
+              await tx.ordemServicoItem.update({ where: { id: item.id }, data: { ordem: index + 1 } });
+            }
+          }
+          await gravarEfeitosNaOs(tx, ordemServico_id, revertidos, efeitos, now);
+        },
+        { timeout: 30_000 },
+      );
+    } catch (error) {
+      rethrow(error, "Error deleting the aditivo");
     }
   }
 

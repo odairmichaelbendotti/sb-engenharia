@@ -186,6 +186,7 @@ const ORCAMENTO_ITEM_SELECT = {
   id: true,
   quantidade: true,
   quantidadeSuprimida: true,
+  quantidadeAcrescida: true,
   precoUnitario: true,
   valorTotal: true,
   precoReferencia: true,
@@ -673,22 +674,46 @@ export class PrismaOrdemServicoRepository implements IOrdemServicoRepository {
               unidade: true,
               quantidade: true,
               quantidadeSuprimida: true,
+              quantidadeAcrescida: true,
               precoUnitario: true,
               valorTotal: true,
               precoReferencia: true,
+              aditivo: { select: { numero: true } },
+            },
+          },
+          aditivos: {
+            orderBy: { numero: "asc" },
+            select: {
+              numero: true,
+              dataAssinatura: true,
+              documento: true,
+              prazoAcrescidoDias: true,
+              valorAcrescido: true,
+              valorSuprimido: true,
             },
           },
         },
       });
       if (!row) return null;
 
-      const { empenho, obra, lote, fiscalTecnico, fiscalAdministrativo, tenant, itens, regraDesconto, ...ordemServico } =
-        row;
+      const {
+        empenho,
+        obra,
+        lote,
+        fiscalTecnico,
+        fiscalAdministrativo,
+        tenant,
+        itens,
+        aditivos,
+        regraDesconto,
+        ...ordemServico
+      } = row;
       const fiscaisEmissao = parseFiscaisEmissao(row.fiscaisEmissao);
       return {
         ordemServico: fromDb(ordemServico),
         temOrcamento: itens.length > 0,
-        itens: itens.map(itemComQtd),
+        itens: itens.map(({ aditivo, ...item }) => ({ ...itemComQtd(item), incluidoPorAditivo: aditivo?.numero ?? null })),
+        aditivos,
         regraDesconto,
         empenhoDescricao: empenho.description,
         contrato: empenho.contrato,
@@ -707,7 +732,7 @@ export class PrismaOrdemServicoRepository implements IOrdemServicoRepository {
     try {
       const itens = await prisma.ordemServicoItem.findMany({
         where: { ordemServico_id: id },
-        select: { quantidade: true, quantidadeSuprimida: true, precoUnitario: true, valorTotal: true },
+        select: { quantidade: true, quantidadeSuprimida: true, quantidadeAcrescida: true, precoUnitario: true, valorTotal: true },
       });
       return itens.length === 0 ? null : itens.reduce((acc, item) => acc + valorOrcadoItem(itemComQtd(item)), 0);
     } catch (error) {

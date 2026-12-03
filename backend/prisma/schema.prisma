@@ -412,6 +412,8 @@ model OrdemServico {
   // Planilha orçamentária (opcional) e as medições feitas sobre ela
   itens    OrdemServicoItem[]
   medicoes Medicao[]
+  // Aditivos registrados na própria OS (acréscimos, itens novos, supressões e prazo)
+  aditivos OrdemServicoAditivo[]
 
   @@unique([numero, tenant_id])
   @@index([obra_id])
@@ -594,8 +596,15 @@ model OrdemServicoItem {
   // Quantidade orçada em cem-milésimos da unidade (5 casas: 3,5 m² = 350000)
   quantidade    BigInt
   // Supressão: parte da quantidade que saiu do contrato, na mesma escala. O item fica na planilha e
-  // vale pela quantidade efetiva (quantidade − suprimida)
+  // vale pela quantidade efetiva (quantidade + acrescida − suprimida). Soma das avulsas e dos aditivos
   quantidadeSuprimida BigInt @default(0)
+  // Acréscimos de aditivos, na mesma escala; "quantidade" continua sendo a da OS original
+  quantidadeAcrescida BigInt @default(0)
+  // Aditivo que incluiu o item; nulo = item da OS original
+  aditivo_id    String?
+  aditivo       OrdemServicoAditivo? @relation("ItensIncluidos", fields: [aditivo_id], references: [id], onDelete: Cascade)
+  // O que cada aditivo fez neste item (histórico)
+  aditivoLinhas OrdemServicoAditivoItem[]
   // Centavos
   precoUnitario Int
   // Preço com BDI digitado, em centavos (só no modo COM_BDI; o unitário é ele com o desconto)
@@ -614,6 +623,64 @@ model OrdemServicoItem {
   medicoes MedicaoItem[]
 
   @@index([ordemServico_id, ordem])
+  @@index([aditivo_id])
+}
+
+// Aditivo à OS: evento com número, data e documento que acrescenta itens ou quantidade, suprime
+// e prorroga o prazo. Os totais do item ficam em OrdemServicoItem; as linhas guardam o histórico
+model OrdemServicoAditivo {
+  id                 String   @id @default(uuid())
+  // Sequência por OS (1, 2...)
+  numero             Int
+  // Data pura (meia-noite UTC)
+  dataAssinatura     DateTime
+  // Nº do termo ou do processo
+  documento          String
+  observacao         String?
+  prazoAcrescidoDias Int      @default(0)
+  // Centavos, calculados no registro: o que entrou (acréscimos e itens novos) e o que saiu
+  valorAcrescido     Int      @default(0)
+  valorSuprimido     Int      @default(0)
+  // Quanto cada empenho destinava à OS antes do aditivo ([{ empenho_id, valor }]): excluir o
+  // aditivo volta a essa divisão quando a OS tem vários empenhos
+  vinculosAntes      Json?
+  // Autor copiado, como nas medições
+  autor_id           String?
+  autorNome          String
+  createdAt          DateTime @default(now())
+
+  ordemServico_id String
+  ordemServico    OrdemServico @relation(fields: [ordemServico_id], references: [id], onDelete: Cascade)
+
+  linhas         OrdemServicoAditivoItem[]
+  itensIncluidos OrdemServicoItem[]        @relation("ItensIncluidos")
+
+  @@unique([ordemServico_id, numero])
+}
+
+enum AditivoItemTipo {
+  // Item novo incluído pelo aditivo
+  INCLUSAO
+  // Mais quantidade de um item existente
+  ACRESCIMO
+  SUPRESSAO
+}
+
+// O que o aditivo fez num item: uma linha por item
+model OrdemServicoAditivoItem {
+  id         String          @id @default(uuid())
+  tipo       AditivoItemTipo
+  // Cem-milésimos da unidade (5 casas)
+  quantidade BigInt
+
+  aditivo_id String
+  aditivo    OrdemServicoAditivo @relation(fields: [aditivo_id], references: [id], onDelete: Cascade)
+
+  item_id String
+  item    OrdemServicoItem @relation(fields: [item_id], references: [id], onDelete: Cascade)
+
+  @@unique([aditivo_id, item_id])
+  @@index([item_id])
 }
 
 enum MedicaoStatus {

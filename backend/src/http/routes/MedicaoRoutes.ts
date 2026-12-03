@@ -12,6 +12,8 @@ import { FecharMedicaoUseCase } from "../../application/usecases/medicao/FecharM
 import { ReabrirMedicaoUseCase } from "../../application/usecases/medicao/ReabrirMedicaoUseCase.js";
 import { GenerateMedicaoDocumentUseCase } from "../../application/usecases/medicao/GenerateMedicaoDocumentUseCase.js";
 import { ListPainelMedicoesUseCase } from "../../application/usecases/medicao/ListPainelMedicoesUseCase.js";
+import { RegistrarAditivoUseCase } from "../../application/usecases/medicao/RegistrarAditivoUseCase.js";
+import { ExcluirAditivoUseCase } from "../../application/usecases/medicao/ExcluirAditivoUseCase.js";
 import { VerificarBloqueioCienciaUseCase } from "../../application/usecases/ordem-servico-tramitacao/VerificarBloqueioCienciaUseCase.js";
 import { MedicaoController } from "../controllers/MedicaoController.js";
 import { AuthMiddleware } from "../middleware/AuthMiddleware.js";
@@ -38,6 +40,8 @@ const controller = new MedicaoController(
   new ReabrirMedicaoUseCase(repository),
   new GenerateMedicaoDocumentUseCase(repository, new PuppeteerMedicaoGenerator()),
   new ListPainelMedicoesUseCase(repository),
+  new RegistrarAditivoUseCase(repository, empenhoRepository),
+  new ExcluirAditivoUseCase(repository, empenhoRepository),
 );
 
 const token = new TokenGenerator();
@@ -72,6 +76,21 @@ MedicaoRoutes.put(
   authMiddleware.handle,
   requireDomainAccess.handle("engenharia", "edit"),
   (req, res) => controller.saveOrcamento(req, res),
+);
+
+// Aditivo à OS: registra o próximo e exclui o último
+MedicaoRoutes.post(
+  "/ordem-servico/:id/aditivos",
+  authMiddleware.handle,
+  requireDomainAccess.handle("engenharia", "edit"),
+  (req, res) => controller.registrarAditivo(req, res),
+);
+
+MedicaoRoutes.delete(
+  "/ordem-servico/:id/aditivos/:aditivoId",
+  authMiddleware.handle,
+  requireDomainAccess.handle("engenharia", "edit"),
+  (req, res) => controller.excluirAditivo(req, res),
 );
 
 MedicaoRoutes.post(

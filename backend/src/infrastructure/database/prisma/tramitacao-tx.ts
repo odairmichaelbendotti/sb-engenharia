@@ -156,7 +156,7 @@ export async function registrarEmissao(db: Db, ordemServico_id: string, emissao:
     tipo: emissao.tipo,
     autor: emissao.autor,
     texto: reemitida
-      ? `OS alterada e reemitida para a empresa. A ciência anterior deixa de valer; novo prazo até ${prazo}.`
+      ? `${emissao.motivo ?? "OS alterada"} e reemitida para a empresa. A ciência anterior deixa de valer; novo prazo até ${prazo}.`
       : `OS emitida e enviada à empresa no sistema. Prazo para ciência até ${prazo}.`,
   });
   await notificar(db, {

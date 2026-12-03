@@ -104,6 +104,10 @@ export type ItemPlanilha = {
   quantidade: number;
   // Parte da quantidade que saiu do contrato (supressão), em milésimos; ausente = 0
   quantidadeSuprimida?: number;
+  // Acréscimos de aditivos (a quantidade continua sendo a da OS original); ausente = 0
+  quantidadeAcrescida?: number;
+  // Aditivos que tocaram o item: o editor não desfaz o que eles fizeram (ver aditivo.ts)
+  aditivo?: ItemAditivoInfo;
   // Preço que vale nas medições (com BDI e desconto)
   precoUnitario: number;
   // Total digitado para bater com a planilha de referência; nulo = quantidade × preço
@@ -112,11 +116,31 @@ export type ItemPlanilha = {
   precoReferencia?: number | null;
 };
 
-type ValoresItem = Pick<ItemPlanilha, "quantidade" | "precoUnitario" | "valorTotal" | "quantidadeSuprimida">;
+// O que os aditivos fizeram no item
+export type ItemAditivoInfo = {
+  // Número do aditivo que incluiu o item; nulo = item da OS original
+  incluidoPor: number | null;
+  // Parte da supressão que veio de aditivos (o editor não baixa abaixo disso)
+  suprimido: number;
+  // Algum aditivo tem linha neste item (o item não sai pelo editor)
+  temLinhas: boolean;
+};
 
-/** Quantidade que vale no orçamento: a contratada menos a suprimida. */
-export function quantidadeEfetiva(item: Pick<ItemPlanilha, "quantidade" | "quantidadeSuprimida">): number {
-  return item.quantidade - (item.quantidadeSuprimida ?? 0);
+type ValoresItem = Pick<
+  ItemPlanilha,
+  "quantidade" | "precoUnitario" | "valorTotal" | "quantidadeSuprimida" | "quantidadeAcrescida"
+>;
+
+/** Quantidade contratada com os aditivos: a original mais os acréscimos. */
+export function quantidadeContratada(item: Pick<ItemPlanilha, "quantidade" | "quantidadeAcrescida">): number {
+  return item.quantidade + (item.quantidadeAcrescida ?? 0);
+}
+
+/** Quantidade que vale no orçamento: a original mais os acréscimos, menos a suprimida. */
+export function quantidadeEfetiva(
+  item: Pick<ItemPlanilha, "quantidade" | "quantidadeSuprimida" | "quantidadeAcrescida">,
+): number {
+  return quantidadeContratada(item) - (item.quantidadeSuprimida ?? 0);
 }
 
 // Com supressão, o total ajustado (da quantidade cheia) deixa de valer
@@ -132,9 +156,13 @@ export function folgaValorTotal(quantidadeMil: number): number {
   return Math.ceil(quantidadeMil / (2 * QTD_ESCALA)) + 1;
 }
 
-/** Valor orçado do item: o total ajustado, ou quantidade efetiva × preço. */
+/**
+ * Valor orçado do item: quantidade efetiva × preço. Com total ajustado (da quantidade original), ele
+ * vale e o acréscimo de aditivo soma pelo preço, como o medido acima da quantidade original.
+ */
 export function valorOrcadoItem(item: ValoresItem): number {
-  return totalAjustado(item) ?? valorItem(quantidadeEfetiva(item), item.precoUnitario);
+  if (totalAjustado(item) === null) return valorItem(quantidadeEfetiva(item), item.precoUnitario);
+  return valorAcumuladoItem(item, quantidadeEfetiva(item));
 }
 
 /**
@@ -146,7 +174,8 @@ export function valorAcumuladoItem(item: ValoresItem, quantidadeMil: number): nu
   const total = totalAjustado(item);
   if (total === null) return calculado;
   if (quantidadeMil < item.quantidade) return Math.min(calculado, total);
-  // Acima do orçado (rascunho lançado antes de o orçamento diminuir) soma o excedente pelo preço
+  // Acima da quantidade original (acréscimo de aditivo, ou rascunho lançado antes de o orçamento
+  // diminuir) soma o excedente pelo preço
   return total + calculado - valorItem(item.quantidade, item.precoUnitario);
 }
 
@@ -155,9 +184,10 @@ export type QuantidadesPorItem = ReadonlyMap<string, number>;
 
 export type PanoramaItem = {
   item_id: string;
-  // Quantidade efetiva (contratada − suprimida)
+  // Quantidade efetiva (contratada + acrescida − suprimida)
   orcado: number;
   suprimido: number;
+  acrescido: number;
   valorOrcado: number;
   // Soma das medições fechadas
   medido: number;
@@ -202,6 +232,7 @@ export function computePanorama({
       item_id: item.id,
       orcado,
       suprimido: item.quantidadeSuprimida ?? 0,
+      acrescido: item.quantidadeAcrescida ?? 0,
       valorOrcado,
       medido,
       valorMedido,
@@ -229,9 +260,10 @@ export function computePanorama({
 
 export type LinhaMedicao = {
   item_id: string;
-  // Quantidade efetiva (contratada − suprimida)
+  // Quantidade efetiva (contratada + acrescida − suprimida)
   orcado: number;
   suprimido: number;
+  acrescido: number;
   // Acumulado das medições fechadas anteriores a esta
   anterior: number;
   esta: number;
@@ -274,6 +306,7 @@ export function computeLinhasMedicao({
       item_id: item.id,
       orcado,
       suprimido: item.quantidadeSuprimida ?? 0,
+      acrescido: item.quantidadeAcrescida ?? 0,
       anterior: qAnterior,
       esta: qEsta,
       acumulado,
@@ -356,6 +389,8 @@ export type OrcamentoItemInput = {
   quantidade: number;
   // Supressão (milésimos): sai do contrato sem apagar o item; 0 = nenhuma
   quantidadeSuprimida: number;
+  // Acréscimos de aditivos: o editor não envia (vem do gravado, ver `comAcrescimos`); ausente = 0
+  quantidadeAcrescida?: number;
   // Preço que vale (no modo COM_BDI, já calculado com o desconto)
   precoUnitario: number;
   // Total ajustado; nulo = quantidade × preço. No modo COM_BDI, só o truncado da regra SCOAM
@@ -412,9 +447,13 @@ export function validateOrcamentoChange({
     if (
       !Number.isInteger(novo.quantidadeSuprimida) ||
       novo.quantidadeSuprimida < 0 ||
-      novo.quantidadeSuprimida > novo.quantidade
+      novo.quantidadeSuprimida > quantidadeContratada(novo)
     ) {
       throw new DomainError(`${pos}: quantidade suprimida must be between zero and the item quantity`);
+    }
+    const acrescida = novo.quantidadeAcrescida ?? 0;
+    if (!Number.isInteger(acrescida) || acrescida < 0 || acrescida > QTD_MAX) {
+      throw new DomainError(`${pos}: quantidade acrescida is invalid`);
     }
     if (!Number.isInteger(novo.precoUnitario) || novo.precoUnitario < 0 || novo.precoUnitario > INT_MAX) {
       throw new DomainError(`${pos}: preço unitário is invalid`);
@@ -454,7 +493,7 @@ export function validateOrcamentoChange({
       );
     }
     if (medido === 0) return;
-    if (novo.quantidade < medido) {
+    if (quantidadeContratada(novo) < medido) {
       throw new DomainError(
         `${pos}: quantidade cannot be lower than what was already measured (${formatQtd(medido, atual.unidade)})`,
       );
@@ -526,7 +565,7 @@ export function totaisOrcamento({
 }: {
   itens: readonly Pick<
     ItemPlanilha,
-    "quantidade" | "quantidadeSuprimida" | "precoUnitario" | "valorTotal" | "precoReferencia"
+    "quantidade" | "quantidadeSuprimida" | "quantidadeAcrescida" | "precoUnitario" | "valorTotal" | "precoReferencia"
   >[];
   precoBase: PrecoBase;
   desconto: number;
@@ -546,7 +585,7 @@ export function totaisOrcamento({
 
 type ItemComReferencia = Pick<
   ItemPlanilha,
-  "id" | "quantidade" | "quantidadeSuprimida" | "precoUnitario" | "valorTotal" | "precoReferencia"
+  "id" | "quantidade" | "quantidadeSuprimida" | "quantidadeAcrescida" | "precoUnitario" | "valorTotal" | "precoReferencia"
 >;
 
 /**

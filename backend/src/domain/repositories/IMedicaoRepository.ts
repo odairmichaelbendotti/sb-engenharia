@@ -7,6 +7,7 @@ import type {
   RegraDesconto,
 } from "../medicao/medicao-calc.js";
 import type { ItemPlanilhaCompleto, PlanilhaMedicao } from "../medicao/planilha-medicao.js";
+import type { AditivoItensInput, AditivoLinha } from "../medicao/aditivo.js";
 import type { OrdemServicoEmissao } from "./IOrdemServicoRepository.js";
 
 // Quantidades em milésimos e valores em centavos em todo este repositório: as contas de saldo
@@ -43,6 +44,8 @@ export type MedicaoOsContext = {
   empenhos: { empenho_id: string; numero: string; valor: number }[];
   dataInicio: Date | null;
   dataPrevisaoTermino: Date | null;
+  // Prazo em dias corridos (nulo nas OS antigas): o término sai dele e do início
+  prazoDias: number | null;
   // Identificação para as telas: obra, descrição do empenho principal, contrato e empresa
   descricaoEmpenho: string;
   obra: { id: string; nome: string } | null;
@@ -103,6 +106,41 @@ export type PainelOsRow = {
   empenhos: { id: string; numero: string }[];
 };
 
+// Aditivo registrado na OS (centavos e quantidades internas)
+export type AditivoRegistro = {
+  id: string;
+  numero: number;
+  dataAssinatura: Date;
+  documento: string;
+  observacao: string | null;
+  prazoAcrescidoDias: number;
+  valorAcrescido: number;
+  valorSuprimido: number;
+  vinculosAntes: { empenho_id: string; valor: number }[] | null;
+  autorNome: string;
+  createdAt: Date;
+  linhas: AditivoLinha[];
+};
+
+export type AditivoDadosInput = {
+  dataAssinatura: Date;
+  documento: string;
+  observacao: string | null;
+  prazoAcrescidoDias: number;
+};
+
+// O que o aditivo muda na OS além dos itens: valor, empenhos, prazo e a reemissão. Conferido de novo
+// na transação: se o orçamento mudou no meio, `valorOrcado` não bate e nada é gravado
+export type AditivoEfeitosOs = {
+  desconto: number;
+  regra: RegraDesconto;
+  valorOrcado: number;
+  totalComBdi: number;
+  empenhos: { empenho_id: string; valor: number }[];
+  prazo: { prazoDias: number | null; dataPrevisaoTermino: Date | null } | null;
+  emissao: OrdemServicoEmissao | null;
+};
+
 export type MedicaoDadosInput = {
   periodoInicio: Date;
   periodoFim: Date;
@@ -161,6 +199,23 @@ export interface IMedicaoRepository {
     empenhos: { empenho_id: string; valor: number }[];
     emissao: OrdemServicoEmissao | null;
   }): Promise<void>;
+
+  /** Aditivos da OS em ordem de número, com as linhas. */
+  listAditivos(ordemServico_id: string): Promise<AditivoRegistro[]>;
+  /**
+   * Registra o próximo aditivo: aplica os itens à planilha (conferindo contra o medido e o
+   * rascunho), grava as linhas, o valor da OS, os empenhos, o prazo e a reemissão. Devolve o número.
+   */
+  registrarAditivo(params: {
+    ordemServico_id: string;
+    dados: AditivoDadosInput;
+    itens: AditivoItensInput;
+    vinculosAntes: { empenho_id: string; valor: number }[];
+    efeitos: AditivoEfeitosOs;
+    autor: MedicaoAutor;
+  }): Promise<number>;
+  /** Exclui o último aditivo da OS, desfazendo o que ele fez nos itens. */
+  excluirAditivo(params: { ordemServico_id: string; aditivo_id: string; efeitos: AditivoEfeitosOs }): Promise<void>;
 
   /** Cria o rascunho com o próximo número; recusa se já houver um. */
   createMedicao(params: { ordemServico_id: string; dados: MedicaoDadosInput; autor: MedicaoAutor }): Promise<string>;

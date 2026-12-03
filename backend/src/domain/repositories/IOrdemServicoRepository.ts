@@ -64,6 +64,8 @@ export type OrdemServicoEmissao = {
   emitidaEm: Date;
   cienciaPrazoAte: Date;
   autor: TramitacaoAutor;
+  // Texto do evento de reemissão no lugar do padrão (ex.: aditivo)
+  motivo?: string;
 };
 
 // Dados já validados para gravar a OS — valores em centavos
@@ -123,6 +125,9 @@ export type OrdemServicoContratoDados = {
 // Tudo o que o PDF da OS precisa, já com os valores em reais
 export type OrdemServicoDocumentItem = Pick<ItemPlanilha, "quantidade" | "precoUnitario" | "valorTotal"> & {
   quantidadeSuprimida: number;
+  quantidadeAcrescida: number;
+  // Número do aditivo que incluiu o item; nulo = item da OS original
+  incluidoPorAditivo: number | null;
   precoReferencia: number | null;
   ordem: number;
   codigo: string | null;
@@ -131,12 +136,23 @@ export type OrdemServicoDocumentItem = Pick<ItemPlanilha, "quantidade" | "precoU
   unidade: string;
 };
 
+export type OrdemServicoDocumentAditivo = {
+  numero: number;
+  dataAssinatura: Date;
+  documento: string;
+  prazoAcrescidoDias: number;
+  valorAcrescido: number;
+  valorSuprimido: number;
+};
+
 export type OrdemServicoDocumentData = {
   ordemServico: PersistedOrdemServico;
   // Se a OS tem orçamento (itens): aí o valor final é o valor da OS
   temOrcamento: boolean;
   // Itens do orçamento na ordem da planilha (milésimos e centavos), para o anexo do PDF
   itens: OrdemServicoDocumentItem[];
+  // Aditivos registrados na OS, em ordem de número (centavos)
+  aditivos: OrdemServicoDocumentAditivo[];
   // Como o desconto foi aplicado nos preços (modo COM_BDI)
   regraDesconto: RegraDesconto;
   empenhoDescricao: string;
@@ -234,7 +250,7 @@ export type OrdemServicoOrcamento = {
   regraDesconto: RegraDesconto;
   itens: Pick<
     ItemPlanilha,
-    "id" | "quantidade" | "quantidadeSuprimida" | "precoUnitario" | "valorTotal" | "precoReferencia"
+    "id" | "quantidade" | "quantidadeSuprimida" | "quantidadeAcrescida" | "precoUnitario" | "valorTotal" | "precoReferencia"
   >[];
   temMedicaoFechada: boolean;
 };

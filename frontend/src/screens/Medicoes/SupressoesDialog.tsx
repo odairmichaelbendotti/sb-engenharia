@@ -38,6 +38,8 @@ export type ItemSupressao = {
   rascunho: number;
   // Supressão gravada; aumentar a partir dela respeita o rascunho
   suprimidaAntes: number;
+  // Supressão que veio de aditivos: o diálogo não baixa abaixo dela
+  minimo: number;
   preco: number;
 };
 
@@ -67,6 +69,7 @@ export function SupressoesDialog({ itens, onClose, onApply }: SupressoesDialogPr
   const problema = (i: ItemSupressao) => {
     const s = suprimida(i);
     if (s > i.quantidade) return `até ${formatQuantidade(i.quantidade)} ${i.unidade}`;
+    if (s < i.minimo - 1e-9) return `mín. ${formatQuantidade(i.minimo)} (suprimido por aditivo)`;
     const limite = ocupado(i, s);
     if (limite > 0 && i.quantidade - s < limite - 1e-9) {
       const lancado =

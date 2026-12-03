@@ -2,6 +2,7 @@ import { useParams } from "../../navigation";
 import { EmptyNote } from "../../components/EntityViewer/ViewFrame";
 import { OrcamentoEditor } from "./OrcamentoEditor";
 import { OrcamentoLeitura } from "./OrcamentoLeitura";
+import { AditivosSection } from "./AditivosSection";
 import { usePlanilha } from "./usePlanilha";
 import { WorkspaceHeader, WorkspacePage } from "./Workspace";
 import { WorkspaceState } from "./WorkspaceState";
@@ -29,6 +30,7 @@ export default function OrcamentoPage() {
       ) : (
         <EmptyNote>Nenhum orçamento lançado nesta OS.</EmptyNote>
       )}
+      {!planilha.permissoes.editarOrcamento && <AditivosSection planilha={planilha} />}
     </WorkspacePage>
   );
 }

@@ -19,6 +19,8 @@ export type MedicaoDocumentLinha = {
   orcado: string;
   // Quantidade suprimida ("" sem supressão)
   suprimido: string;
+  // Quantidade acrescida por aditivos ("" sem acréscimo)
+  acrescido: string;
   precoUnitario: string;
   anterior: string;
   esta: string;
@@ -131,6 +133,7 @@ export function buildMedicaoDocumentModel(data: MedicaoDocumentData, emitidoEm: 
       unidade: l.unidade,
       orcado: formatQuantidade(l.orcado),
       suprimido: l.suprimido > 0 ? formatQuantidade(l.suprimido) : "",
+      acrescido: l.acrescido > 0 ? formatQuantidade(l.acrescido) : "",
       precoUnitario: valorTabela(l.precoUnitario),
       anterior: ouTraco(l.anterior, formatQuantidade(l.anterior)),
       esta: ouTraco(l.esta, formatQuantidade(l.esta)),

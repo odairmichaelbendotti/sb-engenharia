@@ -10,7 +10,7 @@ export async function orcadoPorOs(ids: string[]): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map();
   const itens = await prisma.ordemServicoItem.findMany({
     where: { ordemServico_id: { in: ids } },
-    select: { ordemServico_id: true, quantidade: true, quantidadeSuprimida: true, precoUnitario: true, valorTotal: true },
+    select: { ordemServico_id: true, quantidade: true, quantidadeSuprimida: true, quantidadeAcrescida: true, precoUnitario: true, valorTotal: true },
   });
   const orcado = new Map<string, number>();
   for (const item of itens) {
