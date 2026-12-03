@@ -7,7 +7,7 @@ import { SearchInput } from "../../components/filters/SearchInput";
 import { StatusPill, Table, TableBody, TableFoot, TableGroupRow, TableHead, Td, Th, Tr } from "../../components/ui";
 import { matchesItemSearch } from "./medicao-progress";
 import { contagemItens, gruposPorEtapa, SEM_ETAPA, temEtapas, useEtapasRecolhidas } from "./etapas";
-import { SupressaoNota, SuprimidoPill } from "./supressao";
+import { AcrescimoNota, AditivoTag, SupressaoNota, SuprimidoPill } from "./supressao";
 
 // Orçado, medido e saldo de cada item, para quem só consulta (ou com a OS encerrada)
 export function OrcamentoLeitura({ planilha }: { planilha: PlanilhaOrcamento }) {
@@ -86,6 +86,7 @@ function LinhaItem({ item }: { item: OrcamentoItem }) {
       <Td>
         <p className="truncate font-medium text-text-primary" title={item.descricao}>
           {item.ordem}. {item.descricao}
+          <AditivoTag numero={item.aditivoNumero} />
         </p>
         {item.codigo && <p className="text-[11px] text-text-muted truncate">{item.codigo}</p>}
       </Td>
@@ -106,6 +107,7 @@ function LinhaItem({ item }: { item: OrcamentoItem }) {
         <span className="block">
           {formatQuantidade(efetiva)} {item.unidade}
         </span>
+        <AcrescimoNota acrescido={item.quantidadeAcrescida} />
         <SupressaoNota suprimido={item.quantidadeSuprimida} />
         <span
           className="block text-[11px] text-text-muted"

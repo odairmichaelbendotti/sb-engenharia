@@ -3,13 +3,22 @@
 // a conversão é feita aqui, na leitura.
 
 type ComQuantidade = { quantidade: bigint };
-type ComSuprimida = ComQuantidade & { quantidadeSuprimida: bigint };
+type ComSuprimida = ComQuantidade & { quantidadeSuprimida: bigint; quantidadeAcrescida: bigint };
 
-/** Item do orçamento com quantidade e supressão em number. */
+/** Item do orçamento com quantidade, supressão e acréscimo em number. */
 export function itemComQtd<T extends ComSuprimida>(
   row: T,
-): Omit<T, "quantidade" | "quantidadeSuprimida"> & { quantidade: number; quantidadeSuprimida: number } {
-  return { ...row, quantidade: Number(row.quantidade), quantidadeSuprimida: Number(row.quantidadeSuprimida) };
+): Omit<T, "quantidade" | "quantidadeSuprimida" | "quantidadeAcrescida"> & {
+  quantidade: number;
+  quantidadeSuprimida: number;
+  quantidadeAcrescida: number;
+} {
+  return {
+    ...row,
+    quantidade: Number(row.quantidade),
+    quantidadeSuprimida: Number(row.quantidadeSuprimida),
+    quantidadeAcrescida: Number(row.quantidadeAcrescida),
+  };
 }
 
 /** Linha de medição com a quantidade em number. */

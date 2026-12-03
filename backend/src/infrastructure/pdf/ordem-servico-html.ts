@@ -308,11 +308,13 @@ ${renderAnexos(m)}`;
 function renderLinhaOrcamento(l: OrcamentoDocumentLinha, comPrecoBdi: boolean): string {
   const codigo = l.codigo ? `<span class="code">${escapeHtml(l.codigo)}</span>` : "";
   const suprimido = l.suprimido ? `<span class="code">−${escapeHtml(l.suprimido)} suprimido</span>` : "";
+  const acrescido = l.acrescido ? `<span class="code">+${escapeHtml(l.acrescido)} aditivo</span>` : "";
+  const aditivo = l.aditivo ? `<span class="code">incluído no ${escapeHtml(l.aditivo)}</span>` : "";
   return `<tr>
 <td class="c">${escapeHtml(l.item)}</td>
-<td class="desc">${escapeHtml(l.descricao)}${codigo}</td>
+<td class="desc">${escapeHtml(l.descricao)}${codigo}${aditivo}</td>
 <td class="c">${escapeHtml(l.unidade)}</td>
-<td class="num">${escapeHtml(l.quantidade)}${suprimido}</td>
+<td class="num">${escapeHtml(l.quantidade)}${acrescido}${suprimido}</td>
 ${comPrecoBdi ? `<td class="num">${escapeHtml(l.precoComBdi)}</td>` : ""}
 <td class="num">${escapeHtml(l.precoUnitario)}</td>
 <td class="num strong">${escapeHtml(l.total)}</td>
@@ -351,7 +353,34 @@ function renderPlanilhaOrcamento(m: OrdemServicoDocumentModel, p: OrcamentoDocum
     </tfoot>
   </table>
   <p class="note">${escapeHtml(p.nota)}</p>
+  ${renderAditivos(p)}
 </section>`;
+}
+
+// Quadro dos aditivos registrados na OS (valores com desconto, como a planilha)
+function renderAditivos(p: OrcamentoDocumentPlanilha): string {
+  if (p.aditivos.length === 0) return "";
+  return `
+  <table class="sheet" style="margin-top:4mm">
+    <colgroup><col style="width:16mm" /><col style="width:20mm" /><col /><col style="width:26mm" /><col style="width:26mm" /><col style="width:20mm" /></colgroup>
+    <thead>
+      <tr><th class="c">Aditivo</th><th class="c">Data</th><th>Documento</th><th class="num">Acrescido (R$)</th><th class="num">Suprimido (R$)</th><th class="num">Prazo</th></tr>
+    </thead>
+    <tbody>
+      ${p.aditivos
+        .map(
+          (a) => `<tr>
+<td class="c">${escapeHtml(a.numero)}</td>
+<td class="c">${escapeHtml(a.data)}</td>
+<td class="desc">${escapeHtml(a.documento)}</td>
+<td class="num">${escapeHtml(a.acrescido)}</td>
+<td class="num">${escapeHtml(a.suprimido)}</td>
+<td class="num">${escapeHtml(a.prazo)}</td>
+</tr>`,
+        )
+        .join("")}
+    </tbody>
+  </table>`;
 }
 
 const STYLES = `

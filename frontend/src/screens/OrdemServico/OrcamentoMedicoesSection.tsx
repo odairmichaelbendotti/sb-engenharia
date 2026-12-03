@@ -155,6 +155,7 @@ export function OrcamentoMedicoesSection({ ordemServicoId, numero }: OrcamentoMe
       ) : (
         <>
           <OrcamentoVinculado planilha={planilha} ordemServicoId={ordemServicoId} abreNaTela={temTela} />
+          <AditivosResumo planilha={planilha} />
           <MedicaoResumoBar planilha={planilha} />
           <MedicoesList planilha={planilha} editaNaTela={temTela} onOpen={abrir} onPdf={baixarPdf} />
         </>
@@ -360,6 +361,28 @@ function MedicoesList({
           })}
         </TableBody>
       </Table>
+    </div>
+  );
+}
+
+// Aditivos da OS em uma linha cada (lançar e excluir ficam na tela do orçamento)
+function AditivosResumo({ planilha }: { planilha: PlanilhaOrcamento }) {
+  if (planilha.aditivos.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-border px-3 py-2 text-xs">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-text-secondary">Aditivos</p>
+      <ul className="space-y-0.5">
+        {planilha.aditivos.map((a) => (
+          <li key={a.id} className="flex flex-wrap gap-x-2 text-text-secondary tabular-nums">
+            <span className="font-semibold text-text-primary">Nº {a.numero}</span>
+            <span>{a.documento}</span>
+            <span>{formatDateOnly(a.dataAssinatura)}</span>
+            {a.valorAcrescido > 0 && <span>+{formatCurrency(a.valorAcrescido)}</span>}
+            {a.valorSuprimido > 0 && <span className="text-danger-text">−{formatCurrency(a.valorSuprimido)}</span>}
+            {a.prazoAcrescidoDias > 0 && <span>+{a.prazoAcrescidoDias} dias</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

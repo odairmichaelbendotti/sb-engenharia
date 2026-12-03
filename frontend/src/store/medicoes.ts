@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type {
+  AditivoPayload,
   MedicaoDetalhe,
   MedicaoPayload,
   OrcamentoPayload,
@@ -16,6 +17,12 @@ type MedicoesState = {
   // Devolve se a OS foi reemitida para a empresa (o valor mudou)
   saveOrcamento: (ordemServicoId: string, orcamento: OrcamentoPayload) => Promise<{ reemitida: boolean }>;
   emitirOrdemServico: (ordemServicoId: string) => Promise<void>;
+  registrarAditivo: (ordemServicoId: string, aditivo: AditivoPayload) => Promise<{ numero: number; reemitida: boolean }>;
+  excluirAditivo: (
+    ordemServicoId: string,
+    aditivoId: string,
+    empenhos?: { empenho_id: string; valor: number }[],
+  ) => Promise<{ reemitida: boolean }>;
   fetchMedicao: (medicaoId: string) => Promise<MedicaoDetalhe>;
   createMedicao: (ordemServicoId: string, dados: MedicaoPayload) => Promise<string>;
   updateMedicao: (medicaoId: string, dados: MedicaoPayload) => Promise<void>;
@@ -59,6 +66,26 @@ export const useMedicoes = create<MedicoesState>(() => ({
 
   emitirOrdemServico: async (ordemServicoId) => {
     await send(`/ordem-servico/${ordemServicoId}/emitir`, "POST", {}, "Erro ao emitir a ordem de serviço");
+  },
+
+  registrarAditivo: async (ordemServicoId, aditivo) => {
+    const { numero, reemitida } = await send<{ numero: number; reemitida?: boolean }>(
+      `/ordem-servico/${ordemServicoId}/aditivos`,
+      "POST",
+      aditivo,
+      "Erro ao registrar o aditivo",
+    );
+    return { numero, reemitida: Boolean(reemitida) };
+  },
+
+  excluirAditivo: async (ordemServicoId, aditivoId, empenhos) => {
+    const { reemitida } = await send<{ reemitida?: boolean }>(
+      `/ordem-servico/${ordemServicoId}/aditivos/${aditivoId}`,
+      "DELETE",
+      empenhos ? { empenhos } : {},
+      "Erro ao excluir o aditivo",
+    );
+    return { reemitida: Boolean(reemitida) };
   },
 
   fetchMedicao: (medicaoId) => send(`/medicao/${medicaoId}`, "GET", undefined, "Erro ao carregar a medição"),

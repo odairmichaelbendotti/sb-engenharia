@@ -1,5 +1,17 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, CircleMinus, ClipboardPaste, FolderPlus, Lock, PlayCircle, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleMinus,
+  CirclePlus,
+  ClipboardPaste,
+  FilePlus2,
+  FolderPlus,
+  Lock,
+  PlayCircle,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { EscopoOrcamento, OrcamentoItem, OrcamentoPayload, PlanilhaOrcamento } from "../../../types/medicao";
 import { useMedicoes } from "../../store/medicoes";
@@ -15,6 +27,7 @@ import {
   toDecimalInput,
   totalComBdiItem,
   totalPorRegra,
+  valorItem,
 } from "../../utils/decimal";
 import { ORDEM_SERVICO_ITEM_FIELD_RULES } from "../../utils/normalization/form-rules";
 import { normalizeFreeText } from "../../utils/normalization/text-normalizers";
@@ -36,6 +49,9 @@ import { ETAPA_MAX, ORCAMENTO_ITENS_MAX, type PastedItem } from "./parse-pasted-
 import { contagemItens, gruposPorEtapa, SEM_ETAPA, temEtapas, useEtapasRecolhidas } from "./etapas";
 import { PasteOrcamentoDialog, type PasteMode } from "./PasteOrcamentoDialog";
 import { SupressoesDialog } from "./SupressoesDialog";
+import { AditivoDialog } from "./AditivoDialog";
+import { AditivosSection } from "./AditivosSection";
+import { useSearchParams } from "../../navigation";
 
 type ItemForm = {
   key: number;
@@ -58,6 +74,14 @@ type ItemForm = {
   rascunho: number;
   // Supressão (decimal): parte da quantidade que sai do contrato; 0 = nenhuma
   suprimida: number;
+  // Acréscimos de aditivos (decimal): só o aditivo muda; o editor só mostra
+  acrescida: number;
+  // Aditivo que incluiu o item (quantidade travada); null = item da OS original
+  aditivoNumero: number | null;
+  // Supressão que veio de aditivos: o mínimo da supressão
+  suprimidoAditivos: number;
+  // Algum aditivo mexeu no item: ele não sai pelo editor
+  alteradoPorAditivo: boolean;
 };
 
 type Campo = "codigo" | "descricao" | "unidade" | "quantidade" | "preco" | "empenhos";
@@ -87,6 +111,10 @@ function toForm(item: OrcamentoItem, key: number): ItemForm {
     medido: item.medido,
     rascunho: item.rascunho,
     suprimida: item.quantidadeSuprimida,
+    acrescida: item.quantidadeAcrescida,
+    aditivoNumero: item.aditivoNumero,
+    suprimidoAditivos: item.suprimidoAditivos,
+    alteradoPorAditivo: item.alteradoPorAditivo,
   };
 }
 
@@ -133,6 +161,10 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
     medido: 0,
     rascunho: 0,
     suprimida: 0,
+    acrescida: 0,
+    aditivoNumero: null,
+    suprimidoAditivos: 0,
+    alteradoPorAditivo: false,
     ...patch,
   });
   const [linhas, setLinhas] = useState<ItemForm[]>(() =>
@@ -165,6 +197,11 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
   // null = fechado; texto = colado direto na tela (vazio abre com o campo)
   const [colando, setColando] = useState<string | null>(null);
   const [suprimindo, setSuprimindo] = useState(false);
+  // Atalho do menu da OS (?aditivo=novo) abre o aditivo direto
+  const [searchParams] = useSearchParams();
+  const [aditivando, setAditivando] = useState(
+    () => searchParams.get("aditivo") === "novo" && permissoes.lancarAditivo,
+  );
 
   const dirty = serialize() !== inicial;
   const guard = useUnsavedChangesGuard(dirty);
@@ -184,17 +221,27 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
 
   // Preço que vale nas medições: o com BDI, com o desconto da OS pela regra dela
   const precoEfetivo = (l: ItemForm) => precoComDesconto(parseCurrencyMask(l.preco), desconto, regraDesconto);
+  // Contratada com os aditivos: a original mais os acréscimos
+  const contratada = (l: ItemForm) => {
+    const quantidade = parseQuantidade(l.quantidade);
+    return quantidade === null ? null : arredondaQtd(quantidade + l.acrescida);
+  };
   // Quantidade que vale: a contratada menos a suprimida
   const quantidadeValida = (l: ItemForm) => {
-    const quantidade = parseQuantidade(l.quantidade);
+    const quantidade = contratada(l);
     return quantidade === null ? null : Math.max(0, arredondaQtd(quantidade - l.suprimida));
   };
-  // Total com desconto da linha pela regra (simples: sobre o total da linha; SCOAM: truncado)
+  // Total com desconto da linha pela regra (simples: sobre o total da linha; SCOAM: truncado). O
+  // acréscimo de aditivo soma pelo preço com desconto, como no backend (`valorOrcadoItem`)
   const totalCalculado = (l: ItemForm) => {
     const quantidade = quantidadeValida(l);
-    return quantidade === null
-      ? 0
-      : totalPorRegra(quantidade, parseCurrencyMask(l.preco), desconto, regraDesconto, l.suprimida);
+    if (quantidade === null) return 0;
+    const preco = parseCurrencyMask(l.preco);
+    if (l.suprimida > 0 || l.acrescida === 0) return totalPorRegra(quantidade, preco, desconto, regraDesconto, l.suprimida);
+    const original = parseQuantidade(l.quantidade) ?? 0;
+    const unitario = precoComDesconto(preco, desconto, regraDesconto);
+    const ajustado = totalPorRegra(original, preco, desconto, regraDesconto);
+    return Math.round((ajustado + valorItem(quantidade, unitario) - valorItem(original, unitario)) * 100) / 100;
   };
   // Total ajustado gravado continua enquanto o item não muda (espelha `manterTotaisAjustados`)
   const inalterado = (l: ItemForm) =>
@@ -232,13 +279,7 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
   const incompletos = linhas.filter((l) => preenchida(l) && camposPendentes(l).length > 0).length;
   const comSupressao = linhas.filter((l) => preenchida(l) && l.suprimida > 0);
   // Quanto as supressões tiram: o total da quantidade cheia (pela regra) menos o da efetiva
-  const valorSuprimido = comSupressao.reduce(
-    (acc, l) =>
-      acc +
-      totalPorRegra(parseQuantidade(l.quantidade) ?? 0, parseCurrencyMask(l.preco), desconto, regraDesconto) -
-      totalCalculado(l),
-    0,
-  );
+  const valorSuprimido = comSupressao.reduce((acc, l) => acc + totalCalculado({ ...l, suprimida: 0 }) - totalCalculado(l), 0);
   const visiveis = useMemo(
     () =>
       linhas
@@ -294,21 +335,22 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
       if (quantidade === null || quantidade <= 0) {
         return { key: l.key, campo: "quantidade", texto: `${pos}: a quantidade precisa ser maior que zero.` };
       }
-      if (quantidade < l.medido) {
+      const comAcrescimo = arredondaQtd(quantidade + l.acrescida);
+      if (comAcrescimo < l.medido) {
         return {
           key: l.key,
           campo: "quantidade",
           texto: `${pos}: já foram medidos ${formatQuantidade(l.medido)} ${l.unidade}; a quantidade não pode ficar abaixo disso.`,
         };
       }
-      if (l.suprimida > quantidade) {
+      if (l.suprimida > comAcrescimo) {
         return {
           key: l.key,
           campo: "quantidade",
           texto: `${pos}: a quantidade não pode ficar abaixo da suprimida (${formatQuantidade(l.suprimida)} ${l.unidade}).`,
         };
       }
-      if (l.medido > 0 && quantidade - l.suprimida < l.medido - 1e-9) {
+      if (l.medido > 0 && comAcrescimo - l.suprimida < l.medido - 1e-9) {
         return {
           key: l.key,
           campo: "quantidade",
@@ -319,7 +361,7 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
       if (
         l.rascunho > 0 &&
         l.suprimida > (l.original?.suprimida ?? 0) &&
-        quantidade - l.suprimida < l.medido + l.rascunho - 1e-9
+        comAcrescimo - l.suprimida < l.medido + l.rascunho - 1e-9
       ) {
         return {
           key: l.key,
@@ -556,6 +598,8 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
                 : l.quantidade
             }
             invalid={invalido(l, "quantidade")}
+            disabled={l.aditivoNumero !== null}
+            title={l.aditivoNumero !== null ? `Incluído pelo aditivo nº ${l.aditivoNumero}: a quantidade não muda aqui` : undefined}
             onChange={(e) => update(l.key, { quantidade: sanitizeDecimalInput(e.target.value) })}
             onRevert={(quantidade) => update(l.key, { quantidade })}
           /></ItemField>
@@ -615,9 +659,15 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
           <div className="flex justify-end">
             <IconButton
               icon={Trash2}
-              label={medido ? "Item já medido: não pode ser removido" : `Remover item ${index + 1}`}
+              label={
+                medido
+                  ? "Item já medido: não pode ser removido"
+                  : l.alteradoPorAditivo
+                    ? "Item alterado por aditivo: exclua o aditivo para tirá-lo"
+                    : `Remover item ${index + 1}`
+              }
               variant="danger"
-              disabled={medido || (linhas.length === 1 && itens.length === 0)}
+              disabled={medido || l.alteradoPorAditivo || (linhas.length === 1 && itens.length === 0)}
               onClick={() => setLinhas((prev) => prev.filter((x) => x.key !== l.key))}
             />
           </div>
@@ -632,10 +682,23 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
             {formatQuantidade(l.medido)}
           </p>
         )}
+        {l.aditivoNumero !== null && (
+          <p className="mt-1 lg:pl-8 flex items-center gap-1 text-[11px] text-text-muted">
+            <FilePlus2 size={11} />
+            Incluído pelo aditivo nº {l.aditivoNumero}: a quantidade só muda por outro aditivo
+          </p>
+        )}
+        {l.acrescida > 0 && (
+          <p className="mt-1 lg:pl-8 flex flex-wrap items-center gap-x-1 text-[11px] text-text-secondary tabular-nums">
+            <CirclePlus size={11} />
+            Acrescido {formatQuantidade(l.acrescida)} {l.unidade} por aditivo: contratado{" "}
+            {formatQuantidade(contratada(l) ?? 0)} {l.unidade}
+          </p>
+        )}
         {suprimido && (
           <p className="mt-1 lg:pl-8 flex flex-wrap items-center gap-x-1 text-[11px] text-danger-text tabular-nums">
             <CircleMinus size={11} />
-            Suprimido {formatQuantidade(l.suprimida)} {l.unidade} de {formatQuantidade(parseQuantidade(l.quantidade) ?? 0)}:
+            Suprimido {formatQuantidade(l.suprimida)} {l.unidade} de {formatQuantidade(contratada(l) ?? 0)}:
             vale {formatQuantidade(quantidadeValida(l) ?? 0)} {l.unidade}
           </p>
         )}
@@ -701,6 +764,18 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
           >
             Supressões
           </Button>
+          {permissoes.lancarAditivo && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={FilePlus2}
+              disabled={dirty}
+              title={dirty ? "Salve ou desfaça as alterações do orçamento antes de lançar um aditivo" : undefined}
+              onClick={() => setAditivando(true)}
+            >
+              Aditivo
+            </Button>
+          )}
         </div>
       </div>
 
@@ -856,6 +931,8 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
         )}
       </div>
 
+      <AditivosSection planilha={planilha} onChanged={onSaved} />
+
       <StickyFooter
         summary={
           erro ? (
@@ -949,8 +1026,9 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
                     descricao: l.descricao,
                     etapa: l.etapa,
                     unidade: l.unidade,
-                    quantidade: parseQuantidade(l.quantidade) ?? 0,
+                    quantidade: contratada(l) ?? 0,
                     suprimida: l.suprimida,
+                    minimo: l.suprimidoAditivos,
                     medido: l.medido,
                     rascunho: l.rascunho,
                     suprimidaAntes: l.original?.suprimida ?? 0,
@@ -961,6 +1039,17 @@ export function OrcamentoEditor({ planilha, onSaved }: OrcamentoEditorProps) {
           )}
           onClose={() => setSuprimindo(false)}
           onApply={aplicarSupressoes}
+        />
+      )}
+      {aditivando && (
+        <AditivoDialog
+          planilha={planilha}
+          onClose={() => setAditivando(false)}
+          onSaved={() => {
+            setAditivando(false);
+            guard.allowNextNavigation();
+            onSaved();
+          }}
         />
       )}
       <ConfirmDialog

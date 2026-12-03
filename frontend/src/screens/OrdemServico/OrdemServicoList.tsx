@@ -17,6 +17,7 @@ import {
   Trash2,
   Unlink,
   type LucideIcon,
+  FilePlus2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { OrdemServico } from "../../../types/ordem-servico";
@@ -86,7 +87,8 @@ interface OrdemServicoListProps {
 }
 
 export function OrdemServicoList({ ordensServico, isLoading = false, onView, onEdit, onDelete, onAdd }: OrdemServicoListProps) {
-  const { canEditAdministrativo, canCreateOrdemServico, canViewEngenharia, isEmpresaRestricted } = usePermission();
+  const { canEditAdministrativo, canCreateOrdemServico, canViewEngenharia, canEditEngenharia, isEmpresaRestricted } =
+    usePermission();
   const fetchOrdemServicoDocument = useOrdensServico((s) => s.fetchOrdemServicoDocument);
   const [page, setPage] = useState(1);
   const [finalizing, setFinalizing] = useState<OrdemServico | null>(null);
@@ -217,6 +219,13 @@ export function OrdemServicoList({ ordensServico, isLoading = false, onView, onE
                         icon: Calculator,
                         onClick: () => abrirOrcamento(os.id),
                         hidden: !os.temOrcamento || !canViewEngenharia,
+                      },
+                      // Aditivo: só na OS emitida e ativa com orçamento (a tela confere de novo)
+                      {
+                        label: "Lançar aditivo",
+                        icon: FilePlus2,
+                        onClick: () => abrirOrcamento(os.id, { aditivo: true }),
+                        hidden: !os.temOrcamento || !canEditEngenharia || os.status !== "ATIVO" || isPlanejada(os),
                       },
                       { label: "Baixar PDF", icon: FileDown, onClick: () => void downloadPdf(os) },
                       {

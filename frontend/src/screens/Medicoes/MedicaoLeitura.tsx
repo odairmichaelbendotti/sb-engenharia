@@ -4,7 +4,7 @@ import { formatCurrency, formatDateOnly, formatDateTimeFull } from "../../utils/
 import { formatQuantidade } from "../../utils/decimal";
 import { Button, DetailItem, StatTile, StatusPill, Table, TableBody, TableFoot, TableGroupRow, TableHead, Td, Th, Tr } from "../../components/ui";
 import { contagemItens, gruposPorEtapa, SEM_ETAPA, temEtapas, useEtapasRecolhidas } from "./etapas";
-import { SupressaoNota } from "./supressao";
+import { AcrescimoNota, SupressaoNota } from "./supressao";
 import { matchesItemSearch } from "./medicao-progress";
 import { medicaoTitulo } from "../OrdemServico/medicao-display";
 import { correspondeFiltroMedicao, type FiltroMedicao } from "./medicao-filters";
@@ -106,6 +106,7 @@ export function MedicaoLeitura({ detalhe, compact = false }: { detalhe: MedicaoD
               <div key={l.item_id} className="bg-surface border border-border rounded-xl p-3 space-y-2">
                 <p className="text-sm font-medium text-text-primary break-words">{l.descricao}</p>
                 <p className="text-xs text-text-muted">{[l.codigo, `${formatQuantidade(l.orcado)} ${l.unidade} orçados`].filter(Boolean).join(" · ")}</p>
+                <AcrescimoNota acrescido={l.acrescido ?? 0} unidade={l.unidade} />
                 <SupressaoNota suprimido={l.suprimido ?? 0} unidade={l.unidade} />
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div><dt className="text-text-secondary">Já medido antes</dt><dd className="text-text-primary">{formatQuantidade(l.anterior)} {l.unidade}</dd></div>
@@ -157,7 +158,8 @@ function LinhaMedida({ l }: { l: MedicaoLinha }) {
         <span className="block text-[11px] text-text-muted">
           {[l.codigo, `${formatQuantidade(l.orcado)} ${l.unidade} orçados`].filter(Boolean).join(" · ")}
         </span>
-        <SupressaoNota suprimido={l.suprimido ?? 0} unidade={l.unidade} />
+        <AcrescimoNota acrescido={l.acrescido ?? 0} unidade={l.unidade} />
+                <SupressaoNota suprimido={l.suprimido ?? 0} unidade={l.unidade} />
       </Td>
       <Td className="hidden sm:table-cell">{formatQuantidade(l.anterior)}</Td>
       <Td>

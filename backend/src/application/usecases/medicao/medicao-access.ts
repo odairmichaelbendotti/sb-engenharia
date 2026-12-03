@@ -79,11 +79,11 @@ export function autorDe(user: AuthenticatedUser): MedicaoAutor {
   return { id: user.id, nome: user.name };
 }
 
-function texto(value: unknown): string {
+export function texto(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function numero(value: unknown): number {
+export function numero(value: unknown): number {
   if (typeof value === "number") return value;
   if (typeof value === "string" && value.trim() !== "") return Number(value);
   return NaN;
@@ -152,7 +152,7 @@ export function parseOrcamentoItens(
 
 const DATA_PURA = /^\d{4}-\d{2}-\d{2}$/;
 
-function parseData(value: unknown, campo: string): Date {
+export function parseData(value: unknown, campo: string): Date {
   const text = texto(value).slice(0, 10);
   const date = new Date(text);
   if (!DATA_PURA.test(text) || Number.isNaN(date.getTime())) throw new DomainError(`${campo} is invalid`);

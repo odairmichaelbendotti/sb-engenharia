@@ -120,3 +120,9 @@ export const ORDEM_SERVICO_ITEM_RULES: InputRules = {
 export const MEDICAO_RULES: InputRules = {
   observacao: normalizeMultilineText,
 };
+
+// Aditivo à OS: o documento é código (termo/processo), a observação texto livre
+export const ADITIVO_RULES: InputRules = {
+  documento: normalizeCode,
+  observacao: normalizeMultilineText,
+};

@@ -1,6 +1,7 @@
 import type { AuthenticatedUser } from "../../../@types/AuthenticatedUser.js";
 import { computePanorama, divergenciaTotal, totaisOrcamento } from "../../../domain/medicao/medicao-calc.js";
 import { somarQuantidades } from "../../../domain/medicao/medicao-resumo.js";
+import { LIMITE_ACRESCIMOS_PERCENTUAL, valorOriginalItem } from "../../../domain/medicao/aditivo.js";
 import type { IEmpenhoRepository } from "../../../domain/repositories/IEmpenhoRepository.js";
 import type { IMedicaoRepository } from "../../../domain/repositories/IMedicaoRepository.js";
 import { isCienciaDispensada } from "../../../domain/tramitacao/ciencia.js";
@@ -22,7 +23,10 @@ export class GetPlanilhaOrcamentoUseCase {
 
   async execute({ ordemServicoId, user }: { ordemServicoId: string; user: AuthenticatedUser }) {
     const os = await loadOsComAcesso(this.repository, ordemServicoId, user);
-    const planilha = await this.repository.getPlanilha(os.id);
+    const [planilha, aditivos] = await Promise.all([
+      this.repository.getPlanilha(os.id),
+      this.repository.listAditivos(os.id),
+    ]);
     const daEmpresa = user.role === "EMPRESA";
 
     const fechadas = planilha.medicoes.filter((m) => m.status === "FECHADA");
@@ -90,6 +94,11 @@ export class GetPlanilhaOrcamentoUseCase {
       };
     });
 
+    // Aditivos: valor original da OS (sem acréscimo nem supressão) e o quanto já foi acrescido
+    const valorOriginal = planilha.itens.reduce((acc, item) => acc + valorOriginalItem(item), 0);
+    const valorAcrescido = aditivos.reduce((acc, a) => acc + a.valorAcrescido, 0);
+    const lancaAditivo = editor && os.status === "ATIVO" && !os.aguardandoEmissao && planilha.itens.length > 0;
+
     // Sugestão de período da próxima medição: do dia seguinte ao fim da última fechada (ou do início da OS)
     const proximoPeriodoInicio = ultimaFechada
       ? new Date(ultimaFechada.periodoFim.getTime() + DIA_MS)
@@ -127,9 +136,14 @@ export class GetPlanilhaOrcamentoUseCase {
           descricao: item.descricao,
           etapa: item.etapa,
           unidade: item.unidade,
-          // Contratada; a que vale é ela menos a suprimida
+          // Da OS original; a que vale é ela mais a acrescida menos a suprimida
           quantidade: qtd(item.quantidade),
           quantidadeSuprimida: qtd(p.suprimido),
+          quantidadeAcrescida: qtd(p.acrescido),
+          // Aditivo que incluiu o item (nulo = item da OS original) e a supressão vinda de aditivos
+          aditivoNumero: item.aditivo?.incluidoPor ?? null,
+          suprimidoAditivos: qtd(item.aditivo?.suprimido ?? 0),
+          alteradoPorAditivo: item.aditivo?.temLinhas ?? false,
           precoUnitario: reais(item.precoUnitario),
           precoReferencia: item.precoReferencia === null || item.precoReferencia === undefined ? null : reais(item.precoReferencia),
           valorTotal: reais(p.valorOrcado),
@@ -155,6 +169,28 @@ export class GetPlanilhaOrcamentoUseCase {
       faltaEmpenhar: doContrato ? reais(Math.max(0, panorama.totais.valorOrcado - valorOs)) : null,
       divergencia: divergencia && { diferenca: reais(divergencia.diferenca) },
       medicoes,
+      aditivos: aditivos.map((a, index) => ({
+        id: a.id,
+        numero: a.numero,
+        dataAssinatura: a.dataAssinatura,
+        documento: a.documento,
+        observacao: a.observacao,
+        prazoAcrescidoDias: a.prazoAcrescidoDias,
+        valorAcrescido: reais(a.valorAcrescido),
+        valorSuprimido: reais(a.valorSuprimido),
+        autorNome: a.autorNome,
+        createdAt: a.createdAt,
+        itens: a.linhas.map((l) => ({ item_id: l.item_id, tipo: l.tipo, quantidade: qtd(l.quantidade) })),
+        // Só o último sai, e só enquanto a OS está ativa
+        podeExcluir: editor && os.status === "ATIVO" && index === aditivos.length - 1,
+      })),
+      resumoAditivos: {
+        valorOriginal: reais(valorOriginal),
+        valorAcrescido: reais(valorAcrescido),
+        // Acréscimos sobre o valor original (aviso acima do limite da Lei 14.133)
+        percentualAcrescido: valorOriginal > 0 ? (valorAcrescido / valorOriginal) * 100 : null,
+        limitePercentual: LIMITE_ACRESCIMOS_PERCENTUAL,
+      },
       proximoPeriodoInicio,
       permissoes: {
         editarOrcamento: editor && os.status === "ATIVO",
@@ -167,6 +203,8 @@ export class GetPlanilhaOrcamentoUseCase {
           !os.aguardandoEmissao &&
           !isCienciaDispensada({ ...os, cienteEm: null, contestacoesAbertas: 0 }),
         criarMedicao: motivo === null,
+        // Aditivo só na OS emitida e ativa com orçamento (a planejada muda o orçamento direto)
+        lancarAditivo: lancaAditivo,
         editarMedicoes: editor && os.status === "ATIVO",
         motivo,
       },

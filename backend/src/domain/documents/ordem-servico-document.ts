@@ -20,6 +20,10 @@ export type OrcamentoDocumentLinha = {
   quantidade: string;
   // Quantidade suprimida ("" sem supressão)
   suprimido: string;
+  // Quantidade acrescida por aditivos ("" sem acréscimo)
+  acrescido: string;
+  // Aditivo que incluiu o item ("ADT 2"; "" = item da OS original)
+  aditivo: string;
   // Preço com BDI informado ("" quando os preços já foram lançados com desconto)
   precoComBdi: string;
   precoUnitario: string;
@@ -29,8 +33,19 @@ export type OrcamentoDocumentLinha = {
 // Faixa de etapa antes da linha `inicio` (índice em `linhas`), com o subtotal dos itens dela
 export type OrcamentoDocumentEtapa = { titulo: string; inicio: number; subtotal: string };
 
+// Aditivo registrado na OS, para o quadro do anexo
+export type OrcamentoDocumentAditivo = {
+  numero: string;
+  data: string;
+  documento: string;
+  acrescido: string;
+  suprimido: string;
+  prazo: string;
+};
+
 export type OrcamentoDocumentPlanilha = {
   linhas: OrcamentoDocumentLinha[];
+  aditivos: OrcamentoDocumentAditivo[];
   // Só os grupos com etapa: orçamento sem etapas sai como lista única
   etapas: OrcamentoDocumentEtapa[];
   // Mostra a coluna do preço com BDI (orçamento lançado só com BDI)
@@ -235,6 +250,7 @@ export function buildOrcamentoPlanilha(
   data: Pick<OrdemServicoDocumentData, "itens" | "regraDesconto"> & {
     bdi: number;
     desconto: number;
+    aditivos?: OrdemServicoDocumentData["aditivos"];
   },
 ): OrcamentoDocumentPlanilha | null {
   if (data.itens.length === 0) return null;
@@ -247,6 +263,8 @@ export function buildOrcamentoPlanilha(
       unidade: i.unidade,
       quantidade: formatQtd(quantidadeEfetiva(i)),
       suprimido: i.quantidadeSuprimida > 0 ? formatQtd(i.quantidadeSuprimida) : "",
+      acrescido: (i.quantidadeAcrescida ?? 0) > 0 ? formatQtd(i.quantidadeAcrescida ?? 0) : "",
+      aditivo: i.incluidoPorAditivo ? `ADT ${i.incluidoPorAditivo}` : "",
       precoComBdi: i.precoReferencia === null ? "" : valorTabela(i.precoReferencia),
       precoUnitario: valorTabela(i.precoUnitario),
       total: valorTabela(valorOrcadoItem(i)),
@@ -271,7 +289,17 @@ export function buildOrcamentoPlanilha(
   const nota = comPrecoBdi
     ? `Preços com BDI de ${formatPercentual(data.bdi)}; o preço unitário recebe o desconto do lote de ${formatPercentual(data.desconto)} (${regra}).`
     : `Preços unitários com BDI de ${formatPercentual(data.bdi)} e desconto do lote de ${formatPercentual(data.desconto)}.`;
-  return { linhas, etapas, comPrecoBdi, total: valorTabela(total), nota };
+  const aditivos = (data.aditivos ?? []).map(
+    (a): OrcamentoDocumentAditivo => ({
+      numero: `ADT ${a.numero}`,
+      data: formatDataCurta(a.dataAssinatura),
+      documento: a.documento,
+      acrescido: a.valorAcrescido > 0 ? valorTabela(a.valorAcrescido) : "—",
+      suprimido: a.valorSuprimido > 0 ? valorTabela(a.valorSuprimido) : "—",
+      prazo: a.prazoAcrescidoDias > 0 ? `+${a.prazoAcrescidoDias} dias` : "—",
+    }),
+  );
+  return { linhas, aditivos, etapas, comPrecoBdi, total: valorTabela(total), nota };
 }
 
 function formatFiscal(fiscal: { nome: string; ramal: string; email: string } | null): DocumentFiscal {
@@ -403,7 +431,13 @@ export function buildOrdemServicoDocumentModel(data: OrdemServicoDocumentData): 
     anexos: anexos.map(({ numero, titulo, observacao }) => ({ numero, titulo, observacao })),
     comentariosTecnicos: os.comentariosTecnicos,
     planilha: sintetica
-      ? buildOrcamentoPlanilha({ itens: data.itens, regraDesconto: data.regraDesconto, bdi, desconto })
+      ? buildOrcamentoPlanilha({
+          itens: data.itens,
+          aditivos: data.aditivos,
+          regraDesconto: data.regraDesconto,
+          bdi,
+          desconto,
+        })
       : null,
     planilhaAnexo: sintetica?.numero ?? "",
   };

@@ -56,11 +56,12 @@ function renderLinha(l: MedicaoDocumentLinha): string {
       ? '<span class="done-tag">concluído</span>'
       : "";
   const suprimido = l.suprimido ? `<span class="code">−${l.suprimido} suprimido</span>` : "";
+  const acrescido = l.acrescido ? `<span class="code">+${l.acrescido} aditivo</span>` : "";
   return `<tr${classes ? ` class="${classes}"` : ""}>
 <td class="c">${escapeHtml(l.item)}</td>
 <td class="desc">${escapeHtml(l.descricao)}${concluido}${codigo}</td>
 <td class="c">${escapeHtml(l.unidade)}</td>
-<td class="num">${l.orcado}${suprimido}</td>
+<td class="num">${l.orcado}${acrescido}${suprimido}</td>
 <td class="num">${l.precoUnitario}</td>
 <td class="num grp">${l.anterior}</td>
 <td class="num strong">${l.esta}</td>

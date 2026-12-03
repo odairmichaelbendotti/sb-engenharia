@@ -26,10 +26,18 @@ export interface OrcamentoItem {
   // Etapa que agrupa o item (itens seguidos com a mesma etapa); null = sem etapa
   etapa: string | null;
   unidade: string;
-  // Contratada; a que vale é ela menos a suprimida
+  // Da OS original; a que vale é ela mais a acrescida menos a suprimida
   quantidade: number;
-  // Supressão: parte da quantidade que saiu do contrato (0 = nenhuma)
+  // Supressão: parte da quantidade que saiu do contrato (0 = nenhuma; avulsa + aditivos)
   quantidadeSuprimida: number;
+  // Acréscimos de aditivos (0 = nenhum)
+  quantidadeAcrescida: number;
+  // Aditivo que incluiu o item (null = item da OS original)
+  aditivoNumero: number | null;
+  // Parte da supressão que veio de aditivos (o editor não baixa abaixo disso)
+  suprimidoAditivos: number;
+  // Algum aditivo mexeu no item: ele não sai pelo editor
+  alteradoPorAditivo: boolean;
   // Preço que vale nas medições (com BDI e desconto)
   precoUnitario: number;
   // Preço com BDI informado, quando o sistema aplicou o desconto (modo COM_BDI)
@@ -95,6 +103,39 @@ export interface OrcamentoEmpenho {
   saldoLivre: number;
 }
 
+export type AditivoItemTipo = "INCLUSAO" | "ACRESCIMO" | "SUPRESSAO";
+
+// Aditivo registrado na OS (valores em reais, quantidades decimais)
+export interface AditivoOs {
+  id: string;
+  numero: number;
+  dataAssinatura: string;
+  documento: string;
+  observacao: string | null;
+  prazoAcrescidoDias: number;
+  valorAcrescido: number;
+  valorSuprimido: number;
+  autorNome: string;
+  createdAt: string;
+  itens: { item_id: string; tipo: AditivoItemTipo; quantidade: number }[];
+  // Só o último, com a OS ativa
+  podeExcluir: boolean;
+}
+
+// POST /ordem-servico/:id/aditivos
+export interface AditivoPayload {
+  dataAssinatura: string;
+  documento: string;
+  observacao: string;
+  prazoAcrescidoDias: number;
+  acrescimos: { item_id: string; quantidade: number }[];
+  supressoes: { item_id: string; quantidade: number }[];
+  // Preço com BDI (o desconto da OS é aplicado pelo sistema)
+  inclusoes: { codigo: string; descricao: string; etapa: string; unidade: string; quantidade: number; precoUnitario: number }[];
+  // Com mais de um empenho: quanto cada um destina à OS depois do aditivo
+  empenhos?: { empenho_id: string; valor: number }[];
+}
+
 export interface PlanilhaOrcamento {
   // Com o valor do contrato: teto do orçamento do contrato
   ordemServico: MedicaoOsInfo & { contrato: { valor: number } };
@@ -116,6 +157,14 @@ export interface PlanilhaOrcamento {
   faltaEmpenhar: number | null;
   // notaFiscal: nota não cancelada que paga a medição (a medição com nota não reabre nem sai)
   medicoes: (MedicaoResumo & { podeReabrir: boolean; notaFiscal?: { id: string; numero: string } | null })[];
+  aditivos: AditivoOs[];
+  // Valor da OS original (sem acréscimo nem supressão) e o acrescido pelos aditivos, com o % sobre ela
+  resumoAditivos: {
+    valorOriginal: number;
+    valorAcrescido: number;
+    percentualAcrescido: number | null;
+    limitePercentual: number;
+  };
   // Sugestão de início da próxima medição (dia seguinte ao fim da última fechada)
   proximoPeriodoInicio: string | null;
   permissoes: {
@@ -128,6 +177,8 @@ export interface PlanilhaOrcamento {
     reemiteAoMudarValor: boolean;
     criarMedicao: boolean;
     editarMedicoes: boolean;
+    // Aditivo só na OS emitida e ativa com orçamento
+    lancarAditivo: boolean;
     motivo: MotivoBloqueioMedicao | null;
   };
 }
@@ -144,6 +195,8 @@ export interface MedicaoLinha {
   orcado: number;
   // Supressão do item (0 = nenhuma; ausente em respostas antigas)
   suprimido?: number;
+  // Acréscimos de aditivos (0 = nenhum; ausente em respostas antigas)
+  acrescido?: number;
   // Acumulado das medições fechadas antes desta
   anterior: number;
   esta: number;

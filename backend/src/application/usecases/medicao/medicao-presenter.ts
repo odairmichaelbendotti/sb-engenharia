@@ -51,6 +51,7 @@ export function presentLinha(linha: LinhaPlanilhaMedicao) {
     precoUnitario: reais(linha.precoUnitario),
     orcado: qtd(linha.orcado),
     suprimido: qtd(linha.suprimido),
+    acrescido: qtd(linha.acrescido),
     anterior: qtd(linha.anterior),
     esta: qtd(linha.esta),
     acumulado: qtd(linha.acumulado),

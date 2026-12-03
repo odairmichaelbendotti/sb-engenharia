@@ -86,11 +86,15 @@ export function valorAcumuladoItem(
 }
 
 /**
- * Quantidade que vale no orçamento: a contratada menos a suprimida (espelha `quantidadeEfetiva` do
- * backend). Conta na unidade interna para não sobrar resto de ponto flutuante.
+ * Quantidade que vale no orçamento: a original mais os acréscimos de aditivo, menos a suprimida
+ * (espelha `quantidadeEfetiva` do backend). Conta na unidade interna para não sobrar resto de ponto
+ * flutuante.
  */
-export function quantidadeEfetiva(item: { quantidade: number; quantidadeSuprimida: number }) {
-  return (qtdInterna(item.quantidade) - qtdInterna(item.quantidadeSuprimida)) / QTD_ESCALA;
+export function quantidadeEfetiva(item: { quantidade: number; quantidadeSuprimida: number; quantidadeAcrescida?: number }) {
+  return (
+    (qtdInterna(item.quantidade) + qtdInterna(item.quantidadeAcrescida ?? 0) - qtdInterna(item.quantidadeSuprimida)) /
+    QTD_ESCALA
+  );
 }
 
 /**
