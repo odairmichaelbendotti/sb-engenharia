@@ -369,16 +369,20 @@ export type OrcamentoItemInput = {
  * item medido não sai, não fica abaixo do medido, não muda de preço nem de unidade e o total
  * ajustado não altera o valor já medido.
  * O total ajustado só pode diferir de quantidade × preço dentro da folga (`folgaValorTotal`).
- * Itens só com quantidade em rascunho mudam à vontade (o rascunho é revalidado ao fechar).
+ * Itens só com quantidade em rascunho mudam à vontade (o rascunho é revalidado ao fechar), menos a
+ * supressão: aumentá-la não pode invadir o medido nas fechadas mais o lançado no rascunho aberto.
  */
 export function validateOrcamentoChange({
   atuais,
   novos,
   medidoFechado,
+  rascunho = new Map(),
 }: {
   atuais: readonly ItemPlanilha[];
   novos: readonly OrcamentoItemInput[];
   medidoFechado: QuantidadesPorItem;
+  // Quantidades do rascunho aberto; ausente = nenhum
+  rascunho?: QuantidadesPorItem;
 }): void {
   if (novos.length > ORCAMENTO_ITENS_MAX) {
     throw new DomainError(`The budget can have at most ${ORCAMENTO_ITENS_MAX} items`);
@@ -438,6 +442,17 @@ export function validateOrcamentoChange({
     enviados.add(novo.id);
 
     const medido = medidoFechado.get(novo.id) ?? 0;
+    // Supressão nova (ou maior) conta também o rascunho: senão ele só estoura ao fechar
+    const emRascunho = rascunho.get(novo.id) ?? 0;
+    if (
+      emRascunho > 0 &&
+      novo.quantidadeSuprimida > (atual.quantidadeSuprimida ?? 0) &&
+      quantidadeEfetiva(novo) < medido + emRascunho
+    ) {
+      throw new DomainError(
+        `${pos}: the suppression cannot reach what was already measured (${formatQtd(medido, atual.unidade)}) plus the draft medição (${formatQtd(emRascunho, atual.unidade)})`,
+      );
+    }
     if (medido === 0) return;
     if (novo.quantidade < medido) {
       throw new DomainError(

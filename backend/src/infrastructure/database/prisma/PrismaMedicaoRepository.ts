@@ -353,7 +353,12 @@ export class PrismaMedicaoRepository implements IMedicaoRepository {
       await prisma.$transaction(async (tx) => {
         await travarOs(tx, ordemServico_id);
         const planilha = await loadPlanilha(tx, ordemServico_id);
-        validateOrcamentoChange({ atuais: planilha.itens, novos: itens, medidoFechado: somaFechadas(planilha.medicoes) });
+        validateOrcamentoChange({
+          atuais: planilha.itens,
+          novos: itens,
+          medidoFechado: somaFechadas(planilha.medicoes),
+          rascunho: somarQuantidades(planilha.medicoes.filter((m) => m.status === "RASCUNHO")),
+        });
 
         // Itens que saem levam as linhas do rascunho em cascata (os de medição fechada já foram barrados)
         const mantidos = new Set(itens.flatMap((i) => (i.id ? [i.id] : [])));

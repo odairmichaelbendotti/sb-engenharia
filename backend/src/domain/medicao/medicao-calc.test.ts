@@ -512,6 +512,32 @@ describe("supressão", () => {
       expect(() => run(novo({ quantidadeSuprimida: 700_000 }), 300_000)).not.toThrow();
       expect(() => run(novo({ quantidadeSuprimida: 700_100 }), 300_000)).toThrow(/already measured/);
     });
+
+    describe("com rascunho aberto", () => {
+      const comRascunho = (item: OrcamentoItemInput, medido: number, rascunho: number, atual = reboco) =>
+        validateOrcamentoChange({
+          atuais: [atual],
+          novos: [item],
+          medidoFechado: qtd([["i-1", medido]]),
+          rascunho: qtd([["i-1", rascunho]]),
+        });
+
+      it("conta o rascunho junto das fechadas", () => {
+        expect(() => comRascunho(novo({ quantidadeSuprimida: 300_000 }), 300_000, 400_000)).not.toThrow();
+        expect(() => comRascunho(novo({ quantidadeSuprimida: 300_100 }), 300_000, 400_000)).toThrow(/draft medição/);
+      });
+
+      it("vale também sem medição fechada", () => {
+        expect(() => comRascunho(novo({ quantidadeSuprimida: 600_000 }), 0, 400_000)).not.toThrow();
+        expect(() => comRascunho(novo({ quantidadeSuprimida: 600_100 }), 0, 400_000)).toThrow(/draft medição/);
+      });
+
+      it("não barra supressão que não aumentou", () => {
+        const jaSuprimido = { ...reboco, quantidadeSuprimida: 800_000 };
+        expect(() => comRascunho(novo({ quantidadeSuprimida: 800_000 }), 0, 400_000, jaSuprimido)).not.toThrow();
+        expect(() => comRascunho(novo({ quantidadeSuprimida: 700_000 }), 0, 400_000, jaSuprimido)).not.toThrow();
+      });
+    });
   });
 });
 
