@@ -103,6 +103,9 @@ export interface OrcamentoEmpenho {
   saldoLivre: number;
 }
 
+// GET /ordem-servico/:id/relatorio?tipo=
+export type RelatorioPlanilhaTipo = "FALTA_MEDIR" | "MEDIDOS" | "SUPRIMIDOS" | "ORIGINAL";
+
 export type AditivoItemTipo = "INCLUSAO" | "ACRESCIMO" | "SUPRESSAO";
 
 // Aditivo registrado na OS (valores em reais, quantidades decimais)

@@ -6,6 +6,7 @@ import type {
   OrcamentoPayload,
   PainelMedicaoItem,
   PlanilhaOrcamento,
+  RelatorioPlanilhaTipo,
 } from "../../types/medicao";
 import { defaultFetch } from "../services/api";
 
@@ -30,6 +31,8 @@ type MedicoesState = {
   fecharMedicao: (medicaoId: string) => Promise<void>;
   reabrirMedicao: (medicaoId: string) => Promise<void>;
   fetchMedicaoDocument: (medicaoId: string) => Promise<Blob>;
+  // Relatório da planilha da OS em PDF (falta medir, medidos, suprimidos, OS original)
+  fetchRelatorioPlanilha: (ordemServicoId: string, tipo: RelatorioPlanilhaTipo) => Promise<Blob>;
 };
 
 async function send<T>(
@@ -121,6 +124,17 @@ export const useMedicoes = create<MedicoesState>(() => ({
     if (!response.ok) {
       const error = await response.json().catch(() => null);
       throw new Error(error?.message || "Erro ao gerar o PDF da medição");
+    }
+    return response.blob();
+  },
+
+  fetchRelatorioPlanilha: async (ordemServicoId, tipo) => {
+    const response = await defaultFetch(`/ordem-servico/${ordemServicoId}/relatorio?tipo=${tipo}`, {
+      credentials: "include",
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      throw new Error(error?.message || "Erro ao gerar o relatório");
     }
     return response.blob();
   },

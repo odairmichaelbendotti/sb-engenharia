@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ArrowLeft, Eye, ListChecks, Ruler } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, Eye, FileText, ListChecks, Ruler } from "lucide-react";
 import { Link, NavLink } from "../../navigation";
 import type { PlanilhaOrcamento } from "../../../types/medicao";
 import { useEntityViewer } from "../../store/entityViewer";
@@ -9,6 +9,7 @@ import { OrdemServicoNumeroTag } from "../../components/OrdemServicoNumeroTag";
 import { Button, StatTile, StatTiles, StatusPill } from "../../components/ui";
 import { percent } from "./medicao-progress";
 import { SEM_LOTE_DICA } from "./painel-display";
+import { RelatorioPlanilhaDialog } from "./RelatorioPlanilhaDialog";
 
 // Casca das telas de orçamento e de medição: largura cheia, sem a margem de baixo (o rodapé fixo encosta)
 export function WorkspacePage({ children }: { children: ReactNode }) {
@@ -26,6 +27,7 @@ export function WorkspaceHeader({ planilha, showTotals = true }: { planilha: Pla
   const { ordemServico: os, totais, valorOs, itens, escopoOrcamento, faltaEmpenhar } = planilha;
   const titulo = os.obra?.nome ?? os.descricaoEmpenho;
   const medido = totais.valorOrcado > 0 ? totais.valorMedido / totais.valorOrcado : 0;
+  const [relatorios, setRelatorios] = useState(false);
 
   return (
     <div className="space-y-4 mb-4">
@@ -37,10 +39,20 @@ export function WorkspaceHeader({ planilha, showTotals = true }: { planilha: Pla
           <ArrowLeft size={14} />
           Medições
         </Link>
-        <Button variant="ghost" size="sm" icon={Eye} onClick={() => openViewer({ kind: "ordemServico", id: os.id })}>
-          Ver OS
-        </Button>
+        <div className="flex items-center gap-1">
+          {itens.length > 0 && (
+            <Button variant="ghost" size="sm" icon={FileText} onClick={() => setRelatorios(true)}>
+              Relatórios (PDF)
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" icon={Eye} onClick={() => openViewer({ kind: "ordemServico", id: os.id })}>
+            Ver OS
+          </Button>
+        </div>
       </div>
+      {relatorios && (
+        <RelatorioPlanilhaDialog ordemServicoId={os.id} numero={os.numero} onClose={() => setRelatorios(false)} />
+      )}
 
       <div className="flex gap-3 min-w-0">
         <span className="w-1 rounded-full shrink-0" style={{ backgroundColor: os.contrato.cor }} aria-hidden />

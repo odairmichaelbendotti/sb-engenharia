@@ -165,6 +165,9 @@ export type MedicaoDocumentData = {
   tenant: { city: string };
 };
 
+// Relatório da planilha da OS em PDF: identificação (como no boletim) e a planilha atual
+export type RelatorioPlanilhaData = Omit<MedicaoDocumentData, "medicao" | "planilha"> & { planilha: PlanilhaOs };
+
 /**
  * Orçamento (planilha de itens) e medições da OS. Toda escrita trava a OS (SELECT ... FOR UPDATE)
  * e confere de novo as regras dentro da transação, então duas pessoas mexendo ao mesmo tempo não
@@ -174,6 +177,8 @@ export interface IMedicaoRepository {
   findOsContext(ordemServico_id: string): Promise<MedicaoOsContext | null>;
   findOrdemServicoIdDaMedicao(medicao_id: string): Promise<string | null>;
   getPlanilha(ordemServico_id: string): Promise<PlanilhaOs>;
+  /** Identificação e planilha atual da OS para os relatórios em PDF (null se a OS não existe). */
+  getRelatorioData(ordemServico_id: string): Promise<RelatorioPlanilhaData | null>;
   /** Planilhas de várias OS de uma vez (OS sem item nem medição volta vazia). */
   getPlanilhas(ordemServico_ids: string[]): Promise<Map<string, PlanilhaOs>>;
   /** OS do tenant (todas, se undefined) para a tela de medições. */
